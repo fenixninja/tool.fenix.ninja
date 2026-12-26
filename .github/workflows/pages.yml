@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: Build static export
-        run: pnpm prep && next build && node scripts/upload-sourcemaps.mjs && node scripts/build-offline.mjs && node scripts/licenses/separate-files.mjs
+        run: pnpm prep && pnpm exec next build && node scripts/upload-sourcemaps.mjs && node scripts/build-offline.mjs && node scripts/licenses/separate-files.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
