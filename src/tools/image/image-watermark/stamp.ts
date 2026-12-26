@@ -59,6 +59,28 @@ function drawStamps(
   );
 }
 
+/** Renders a live watermark preview onto an existing 2D canvas without throwing if logo is unset. */
+export function drawWatermarkPreview(
+  context: CanvasRenderingContext2D,
+  bitmap: ImageBitmap,
+  width: number,
+  height: number,
+  options: Options,
+  logo: ImageBitmap | null,
+): void {
+  context.drawImage(bitmap, 0, 0, width, height);
+  if (options.stamp === 'logo' && !logo) return;
+  const layer = createCanvas(width, height);
+  try {
+    drawStamps(context2d(layer), { width, height }, options, logo);
+    context.globalAlpha = Math.min(1, Math.max(0, options.opacity / 100));
+    context.drawImage(layer, 0, 0);
+  } finally {
+    context.globalAlpha = 1;
+    releaseCanvas(layer);
+  }
+}
+
 /** Decode one image, stamp it and encode it, releasing every bitmap and canvas on the way out. */
 export async function watermarkFile(
   file: File,

@@ -1,5 +1,12 @@
 {
   "site": {
+    "ui/preview": {
+      "preview": "Vista previa",
+      "original": "Original",
+      "result": "Resultado",
+      "loading": "Generando vista previa…",
+      "previewAlt": "Vista previa de la imagen"
+    },
     "site/header": {
       "yourTools": "Tus herramientas",
       "favorites": "Favoritos",

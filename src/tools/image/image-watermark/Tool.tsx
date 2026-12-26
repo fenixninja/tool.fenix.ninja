@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DecodedImage } from '@/engines/image-canvas';
 import { isAbortError, ToolError } from '@/lib/errors';
 import { formatBytes } from '@/lib/format';
@@ -9,6 +9,7 @@ import { FileConverterShell } from '@/shells';
 import { Button, Card, Dropzone, ErrorNotice } from '@/ui';
 import { useWritableFormat, WritableFormatNotice } from '@/ui/image-formats';
 import { fields as allFields } from './options';
+import { drawWatermarkPreview } from './stamp';
 import { s } from './strings';
 
 /** A logo is a small picture; this keeps a mistaken pick of a huge photo from stalling the page. */
@@ -102,6 +103,19 @@ function Watermarker({ fields }: { fields: typeof allFields }) {
     }
   }
 
+  const drawPreview = useCallback(
+    (
+      context: CanvasRenderingContext2D,
+      bitmap: ImageBitmap,
+      width: number,
+      height: number,
+      options: Parameters<typeof drawWatermarkPreview>[4],
+    ) => {
+      drawWatermarkPreview(context, bitmap, width, height, options, logo?.image.bitmap ?? null);
+    },
+    [logo],
+  );
+
   return (
     <div className="space-y-4">
       <Card className="space-y-3">
@@ -141,6 +155,7 @@ function Watermarker({ fields }: { fields: typeof allFields }) {
       <FileConverterShell
         fields={fields}
         thumbnails
+        drawPreview={drawPreview}
         actionLabel={s.action}
         zipName={ZIP_NAME}
         dropTitle={s.dropTitle}

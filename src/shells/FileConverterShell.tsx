@@ -17,6 +17,7 @@ import {
   useInputLimits,
   useToolRuntime,
 } from '@/ui';
+import { ImageCanvasPreview, type DrawCanvasPreview } from '@/ui/ImageCanvasPreview';
 import type * as FileConverterQueueModule from './FileConverterQueue';
 import type { CombinedState, QueueItem } from './FileConverterQueue';
 
@@ -88,6 +89,8 @@ type CommonProps<F extends Fields> = {
   describe?: (file: File, options: { signal: AbortSignal }) => Promise<string | undefined>;
   /** Show image thumbnails for inputs and outputs. */
   thumbnails?: boolean;
+  /** Optional live canvas preview drawn from the first input file and current options. */
+  drawPreview?: DrawCanvasPreview<FieldValues<F>>;
   /**
    * What the result bar says was made, when the tool can say it better than a
    * count of files: "Merged 2 files into one PDF", with "21 pages" as the
@@ -524,6 +527,10 @@ export function FileConverterShell<F extends Fields = NoFields>(props: FileConve
         <Card className="py-3">
           <FieldsForm fields={definition} values={values} onChange={set} layout="row" />
         </Card>
+      ) : null}
+
+      {props.drawPreview && items[0] ? (
+        <ImageCanvasPreview file={items[0].file} options={values} draw={props.drawPreview} />
       ) : null}
 
       {items.length > 0 ? (
