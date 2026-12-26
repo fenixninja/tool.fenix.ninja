@@ -3,6 +3,7 @@ import { cx } from '@/lib/cx';
 import { buttonClass } from '@/ui/Button';
 import { Kbd } from '@/ui/primitives';
 import { KindTabs } from './FileEntry';
+import { T } from './LocaleControls';
 import { FILE_ANSWER_ID, SEARCH_ANSWER_ID } from './file-entry-ids';
 import { HOME_SEARCH_ICON_CLASS, HOME_SEARCH_LOOK, homeSearchWords } from './home-search-words';
 import { HomeSearch } from './HomeSearch';
@@ -102,10 +103,16 @@ export function HomeHero({ toolCount }: { toolCount: number }) {
               <div className="relative mt-4 w-full">
                 <div className="transition-opacity duration-(--motion-quick) dragging:opacity-0">
                   <p className={cx(TITLE_CLASS, 'text-ink')}>
-                    <span className="touch:hidden">{s.invitation}</span>
-                    <span className="hidden touch:inline">{s.invitationTouch}</span>
+                    <span className="touch:hidden">
+                      <T table={s} k="invitation" />
+                    </span>
+                    <span className="hidden touch:inline">
+                      <T table={s} k="invitationTouch" />
+                    </span>
                   </p>
-                  <p className={cx(HINT_CLASS, 'text-ink-soft')}>{s.figureItOut}</p>
+                  <p className={cx(HINT_CLASS, 'text-ink-soft')}>
+                    <T table={s} k="figureItOut" />
+                  </p>
                 </div>
                 {/* Said in the same place while a file is held over the window. For a
                     pointer only, like the drag itself, so it is hidden from the rest. */}
@@ -114,10 +121,10 @@ export function HomeHero({ toolCount }: { toolCount: number }) {
                   className="absolute inset-0 opacity-0 transition-opacity duration-(--motion-short) dragging:opacity-100"
                 >
                   <p data-drop-kind="" className={cx(TITLE_CLASS, 'truncate text-accent-text')}>
-                    {s.dropHere}
+                    <T table={s} k="dropHere" />
                   </p>
                   <p data-drop-hint="" className={cx(HINT_CLASS, 'text-ink')}>
-                    {s.dropHint}
+                    <T table={s} k="dropHint" />
                   </p>
                 </div>
               </div>
@@ -130,7 +137,9 @@ export function HomeHero({ toolCount }: { toolCount: number }) {
                     className={buttonClass('primary', 'lg', 'max-sm:flex-1')}
                   >
                     <FolderOpen aria-hidden="true" className="-ml-0.5 size-4" />
-                    <span>{s.chooseAFile}</span>
+                    <span>
+                      <T table={s} k="chooseAFile" />
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -140,7 +149,9 @@ export function HomeHero({ toolCount }: { toolCount: number }) {
                     className={buttonClass('secondary', 'lg')}
                   >
                     <ClipboardPaste aria-hidden="true" className="-ml-0.5 size-4" />
-                    <span>{s.paste}</span>
+                    <span>
+                      <T table={s} k="paste" />
+                    </span>
                     {/* The shortcut means nothing on a touch screen with no keyboard. */}
                     <span
                       aria-hidden="true"
@@ -160,7 +171,9 @@ export function HomeHero({ toolCount }: { toolCount: number }) {
                     aria-hidden="true"
                     className="mt-px size-4 shrink-0 text-accent-text"
                   />
-                  <span>{s.filesStay}</span>
+                  <span>
+                    <T table={s} k="filesStay" />
+                  </span>
                 </p>
               </div>
             </div>

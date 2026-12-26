@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { cx } from '@/lib/cx';
 import { DROP_SURFACE_ID, FILE_TRAY_ID } from './file-entry-ids';
+import { T } from './LocaleControls';
 import { FolderOpen, ShieldCheck } from './icons';
 import { kindTabs } from './kind-tabs';
 import { allTools } from './registry';
@@ -124,7 +125,9 @@ export function OpenFileButton({ className }: { className?: string }) {
         )}
       >
         <FolderOpen aria-hidden="true" className="size-4" />
-        <span className="max-lg:sr-only">{s.openAFile}</span>
+        <span className="max-lg:sr-only">
+          <T table={s} k="openAFile" />
+        </span>
       </button>
     </>
   );

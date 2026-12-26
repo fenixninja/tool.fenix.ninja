@@ -1,5 +1,3 @@
-import { GeistMono } from 'geist/font/mono';
-import { GeistSans } from 'geist/font/sans';
 import type { Metadata, Viewport } from 'next';
 import { ViewTransition, type ReactNode } from 'react';
 import { PAGE_MOVE } from '@/lib/motion';
@@ -7,18 +5,17 @@ import { siteConfig } from '@/site.config';
 import { BootScript } from '@/site/BootScript';
 import { FileEntrySurface } from '@/site/FileEntry';
 import { FileLayer } from '@/site/FileLayer';
-import { GitHubMark, Search, Star, X } from '@/site/icons';
+import { Search, X } from '@/site/icons';
 import { rootMetadata } from '@/site/metadata';
 import { PALETTE_LOOK } from '@/site/palette-look';
 import { PaletteMount } from '@/site/PaletteMount';
-import { SiteFooter } from '@/site/SiteFooter';
 import { SiteHeader } from '@/site/SiteHeader';
-import { StarPromptMount, ThemeSync } from '@/site/ThemeControls';
+import { LocaleSync } from '@/site/LocaleControls';
+import { ThemeSync } from '@/site/ThemeControls';
 import { THEME_COLORS } from '@/site/theme-color';
 import { Toaster } from '@/ui/toast';
 import './globals.css';
 import { s as header } from '@/strings/site/header';
-import { s as starPrompt } from '@/strings/site/star-prompt';
 import { s as storage } from '@/strings/ui/storage';
 import { s } from '@/strings/site/pages';
 
@@ -38,21 +35,14 @@ export const metadata: Metadata = rootMetadata;
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  colorScheme: 'light dark',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: THEME_COLORS.light },
-    { media: '(prefers-color-scheme: dark)', color: THEME_COLORS.dark },
-  ],
+  colorScheme: 'dark',
+  themeColor: THEME_COLORS.dark,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // The boot script sets data-theme before hydration, hence the suppression.
-    <html
-      lang={siteConfig.locale}
-      className={`${GeistSans.variable} ${GeistMono.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang={siteConfig.locale} data-theme="dark" suppressHydrationWarning>
       <head>
         <BootScript />
       </head>
@@ -68,29 +58,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             (src/site/Link.tsx) and the page cross-fades. Any other update in
             here, such as a tool redrawing itself, is left alone. */}
         <ViewTransition default="none" update={{ [PAGE_MOVE]: PAGE_MOVE, default: 'none' }}>
-          <main id="main" tabIndex={-1} className="focus-visible:outline-none">
+          <main id="main" tabIndex={-1} className="pb-16 focus-visible:outline-none">
             {children}
           </main>
         </ViewTransition>
-        <SiteFooter />
         <Toaster notSaved={storage.notSaved} />
-        {siteConfig.repoUrl ? (
-          <StarPromptMount
-            repoUrl={siteConfig.repoUrl}
-            githubIcon={<GitHubMark aria-hidden="true" />}
-            starIcon={<Star aria-hidden="true" />}
-            closeIcon={<X aria-hidden="true" />}
-            words={{
-              regionLabel: starPrompt.regionLabel(siteConfig.name),
-              badge: starPrompt.badge,
-              title: starPrompt.title(siteConfig.name),
-              body: starPrompt.body,
-              starOnGitHub: starPrompt.starOnGitHub,
-              starTitle: starPrompt.starTitle(siteConfig.name),
-              dismiss: starPrompt.dismiss,
-            }}
-          />
-        ) : null}
         <PaletteMount
           searchIcon={<Search aria-hidden="true" />}
           closeIcon={<X aria-hidden="true" />}
@@ -105,6 +77,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
         <FileEntrySurface />
         <FileLayer />
+        <LocaleSync />
         <ThemeSync />
         {SiteAnalytics ? <SiteAnalytics /> : null}
       </body>

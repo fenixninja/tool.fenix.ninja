@@ -1,5 +1,76 @@
 @import 'tailwindcss';
 
+@font-face {
+  font-family: 'Ethnocentric';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/ethnocentric-rg.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/font-1.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/font-2.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/font-3.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/font-4.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/font-5.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/font-6.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/font-7.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /*
  * Upstream licence texts and checksums are prose and hashes, not markup. Left
  * in the scan, a word such as "blur" in one of them becomes a utility class in
@@ -36,111 +107,61 @@
 /* On the page that has the hero: there the hero is the drop target people see. */
 @custom-variant on-home (:root:has([data-hero]) &);
 
-:root {
-  color-scheme: light;
-
-  /*
-   * The neutrals are paper, not screen grey: a trace of warmth (hue 90) under
-   * ink that stays blue-black, so the teal reads as the one colour on the page.
-   * Only hue and chroma differ from a plain grey; the lightness steps, and so
-   * every contrast figure, are what they would be without it.
-   */
-  --canvas: oklch(0.984 0.004 90);
-  --surface: oklch(1 0 0);
-  --sunken: oklch(0.962 0.006 90);
-  --line: oklch(0.912 0.008 90);
-  --line-strong: oklch(0.83 0.012 90);
-  /* Boundary of form controls: 3:1 against the surface (WCAG 1.4.11). */
-  --field: oklch(0.6 0.008 90);
-
-  --ink: oklch(0.21 0.02 255);
-  --ink-soft: oklch(0.4 0.02 255);
-  --ink-faint: oklch(0.5 0.02 255);
-
-  --accent: oklch(0.5 0.095 187);
-  --accent-strong: oklch(0.43 0.085 187);
-  --accent-soft: oklch(0.955 0.028 187);
-  --accent-line: oklch(0.8 0.07 187);
-  --accent-text: oklch(0.42 0.09 187);
-  --on-accent: oklch(1 0 0);
-
-  --ok: oklch(0.47 0.12 152);
-  --ok-soft: oklch(0.955 0.04 152);
-  --warn: oklch(0.48 0.11 68);
-  --warn-soft: oklch(0.96 0.05 85);
-  --danger: oklch(0.5 0.19 27);
-  --danger-soft: oklch(0.96 0.03 25);
-
-  --mark-add: oklch(0.9 0.09 152);
-  --mark-remove: oklch(0.9 0.07 25);
-  --mark-hit: oklch(0.9 0.11 95);
-
-  --shadow-color: 240 22% 16%;
-  /* The lit top edge of a raised surface: what makes a hairline box a thing. */
-  --lit: hsl(0 0% 100% / 0.8);
-
-  /*
-   * Motion. One small set of times, curves, distances and scales, the same in
-   * both themes. The rules for using them are in docs/SHELLS.md, "Motion", and
-   * src/lib/motion.test.ts holds the stylesheet and the components to them.
-   */
-  --motion-instant: 80ms; /* feedback under the finger: a press, a shade */
-  --motion-quick: 120ms; /* anything leaving, and small changes of state */
-  --motion-short: 180ms; /* small things arriving or moving; the page cross-fade */
-  --motion-long: 260ms; /* a larger surface arriving: the palette, a sheet */
-  --motion-linger: 600ms; /* the fade of a "this changed" mark; nothing waits for it */
-  --motion-enter: cubic-bezier(0.2, 0.8, 0.2, 1); /* arrives fast, settles gently */
-  --motion-exit: cubic-bezier(0.4, 0, 1, 1); /* leaves without lingering */
-  --motion-move: cubic-bezier(0.4, 0, 0.2, 1); /* from one place on screen to another */
-  --motion-shift: 6px; /* how far a small thing travels as it arrives */
-  --motion-grow: 0.96; /* the size a surface starts from */
-  --motion-press: 0.97; /* a button under the finger */
-  --motion-press-small: 0.92; /* an icon button: a small target needs more to be felt */
-
-  --cat-bg-l: 0.945;
-  --cat-bg-c: 0.04;
-  --cat-fg-l: 0.44;
-  --cat-fg-c: 0.13;
-}
-
+:root,
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --canvas: oklch(0.172 0.012 255);
-  --surface: oklch(0.214 0.014 255);
-  --sunken: oklch(0.148 0.012 255);
-  --line: oklch(0.295 0.016 255);
-  --line-strong: oklch(0.4 0.02 255);
-  --field: oklch(0.58 0.02 250);
+  /* fenix.ninja strict dark-first smoked-glass palette */
+  --canvas: #0F0F0F;
+  --surface: rgba(22, 22, 26, 0.46);
+  --sunken: rgba(16, 16, 18, 0.56);
+  --line: rgba(242, 242, 240, 0.11);
+  --line-strong: rgba(242, 242, 240, 0.22);
+  --field: rgba(242, 242, 240, 0.34);
 
-  --ink: oklch(0.955 0.005 250);
-  --ink-soft: oklch(0.8 0.012 250);
-  --ink-faint: oklch(0.68 0.016 250);
+  --ink: #F2F2F0;
+  --ink-soft: rgba(242, 242, 240, 0.68);
+  --ink-faint: rgba(242, 242, 240, 0.48);
 
-  --accent: oklch(0.78 0.12 187);
-  --accent-strong: oklch(0.85 0.11 187);
-  --accent-soft: oklch(0.275 0.04 187);
-  --accent-line: oklch(0.43 0.07 187);
-  --accent-text: oklch(0.82 0.11 187);
-  --on-accent: oklch(0.17 0.03 190);
+  --accent: #F25C1F;
+  --accent-strong: #ff6e33;
+  --accent-soft: rgba(242, 92, 31, 0.14);
+  --accent-line: rgba(242, 92, 31, 0.48);
+  --accent-text: #F25C1F;
+  --on-accent: #0F0F0F;
 
-  --ok: oklch(0.8 0.14 152);
-  --ok-soft: oklch(0.27 0.05 152);
-  --warn: oklch(0.82 0.12 82);
-  --warn-soft: oklch(0.28 0.05 80);
-  --danger: oklch(0.76 0.14 25);
-  --danger-soft: oklch(0.27 0.06 25);
+  --ok: #F25C1F;
+  --ok-soft: rgba(242, 92, 31, 0.14);
+  --warn: #F2F2F0;
+  --warn-soft: rgba(242, 242, 240, 0.08);
+  --danger: #F25C1F;
+  --danger-soft: rgba(242, 92, 31, 0.18);
 
-  --mark-add: oklch(0.36 0.08 152);
-  --mark-remove: oklch(0.36 0.09 25);
-  --mark-hit: oklch(0.42 0.09 95);
+  --mark-add: rgba(242, 92, 31, 0.22);
+  --mark-remove: rgba(242, 242, 240, 0.16);
+  --mark-hit: rgba(242, 92, 31, 0.28);
 
-  --shadow-color: 250 60% 2%;
-  --lit: hsl(0 0% 100% / 0.055);
-  --cat-bg-l: 0.29;
-  --cat-bg-c: 0.05;
-  --cat-fg-l: 0.84;
-  --cat-fg-c: 0.11;
+  --shadow-color: 0 0% 0%;
+  --lit: rgba(242, 242, 240, 0.08);
+  --glass-blur: blur(18px) saturate(118%);
+
+  --motion-instant: 80ms;
+  --motion-quick: 120ms;
+  --motion-short: 180ms;
+  --motion-long: 260ms;
+  --motion-linger: 600ms;
+  --motion-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-exit: cubic-bezier(0.4, 0, 1, 1);
+  --motion-move: cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-shift: 6px;
+  --motion-grow: 0.96;
+  --motion-press: 0.97;
+  --motion-press-small: 0.92;
+
+  --cat-bg-l: 0.24;
+  --cat-bg-c: 0.04;
+  --cat-fg-l: 0.72;
+  --cat-fg-c: 0.18;
 }
 
 @theme inline {
@@ -179,16 +200,15 @@
   --color-mark-remove: var(--mark-remove);
   --color-mark-hit: var(--mark-hit);
 
-  --font-sans:
-    var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono:
-    var(--font-geist-mono), ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+  --font-display: 'Ethnocentric', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
 
-  --radius-xs: 3px;
-  --radius-sm: 5px;
-  --radius-md: 7px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
 
   /*
    * Elevation, three steps and no more. `lift` is a thing resting on the
@@ -365,17 +385,42 @@
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
     scroll-padding-top: 5rem;
-    font-feature-settings:
-      'ss01' on,
-      'cv11' on;
+    overflow-x: clip;
   }
 
   body {
+    position: relative;
     min-height: 100dvh;
     font-size: 0.9375rem;
     line-height: 1.55;
+    overflow-x: clip;
+    background-color: var(--canvas);
+    background-image:
+      radial-gradient(640px 420px at 8% 0%, rgba(242, 92, 31, 0.11), transparent 70%),
+      radial-gradient(520px 360px at 95% 4%, rgba(242, 242, 240, 0.03), transparent 70%);
+    background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      url('/brand/whitenoise.png'),
+      linear-gradient(to right, rgba(242, 242, 240, 0.022) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(242, 242, 240, 0.022) 1px, transparent 1px);
+    background-size: 220px 220px, 64px 64px, 64px 64px;
+    opacity: 0.42;
+    mix-blend-mode: soft-light;
+  }
+
+  body > * {
+    position: relative;
+    z-index: 1;
   }
 
   *,
@@ -516,32 +561,27 @@
     color: var(--ink-faint);
   }
 
-  /* Category accent mark. Set `--hue` inline from the category metadata. */
+  /* Category accent mark: strictly Fenix Ninja orange (#F25C1F) and neutral #F2F2F0. */
   .cat-tint {
-    background: oklch(var(--cat-bg-l) var(--cat-bg-c) var(--hue, 250));
-    color: oklch(var(--cat-fg-l) var(--cat-fg-c) var(--hue, 250));
+    background: var(--accent-soft);
+    color: var(--accent);
   }
   .cat-dot {
-    background: oklch(0.66 0.14 var(--hue, 250));
+    background: var(--accent);
   }
 
-  /*
-   * A section's chip in the strip under the header. The one you are in wears
-   * its section's own tint, the colour of the mark at the top of its pages, so
-   * the strip says where you are in colour as well as in weight. Its words stay
-   * in ink: the tint is a ground, never the text colour.
-   */
   .cat-chip {
     color: var(--ink-soft);
+    border-radius: 8px;
   }
   .cat-chip:hover {
     background: var(--sunken);
     color: var(--ink);
   }
   .cat-chip[aria-current='page'] {
-    background: oklch(var(--cat-bg-l) var(--cat-bg-c) var(--hue, 250));
+    background: var(--accent-soft);
     color: var(--ink);
-    box-shadow: inset 0 0 0 1px oklch(var(--cat-fg-l) var(--cat-fg-c) var(--hue, 250) / 0.22);
+    box-shadow: inset 0 0 0 1px var(--accent-line);
   }
   /*
    * Forced colours drop the tint and the shadow, so the chip you are in is outlined instead. An
@@ -586,9 +626,46 @@
   }
   :root:has(#file-drop:not([hidden])) .kind-tab[data-on] {
     transform: none;
-    border-color: transparent;
-    background: oklch(var(--cat-bg-l) var(--cat-bg-c) var(--hue, 250));
-    color: oklch(var(--cat-fg-l) var(--cat-fg-c) var(--hue, 250));
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .fenix-shell {
+    width: 100%;
+    max-width: min(1840px, 95vw);
+    margin-inline: auto;
+    padding-inline: clamp(14px, 2.2vw, 40px);
+  }
+
+  .fenix-glass {
+    background: var(--surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    box-shadow: var(--inset-shadow-lit);
+    background-image:
+      linear-gradient(var(--accent), var(--accent)),
+      linear-gradient(var(--accent), var(--accent)),
+      linear-gradient(rgba(242, 242, 240, 0.22), rgba(242, 242, 240, 0.22)),
+      linear-gradient(rgba(242, 242, 240, 0.22), rgba(242, 242, 240, 0.22));
+    background-position:
+      top left,
+      top left,
+      bottom right,
+      bottom right;
+    background-size:
+      14px 1px,
+      1px 14px,
+      14px 1px,
+      1px 14px;
+    background-repeat: no-repeat;
+  }
+
+  @media (max-width: 960px) {
+    .fenix-glass {
+      backdrop-filter: blur(10px) saturate(112%);
+      -webkit-backdrop-filter: blur(10px) saturate(112%);
+    }
   }
 
   /*

@@ -6,6 +6,7 @@ import type { ResolvedTool } from '@/lib/tool';
 import { toolPath } from '@/lib/tool-path';
 import { CategoryDot } from './CategoryIcon';
 import { Link } from './Link';
+import { TTool } from './LocaleControls';
 
 /** A title travels only in a move that started from a card (see Link's `carriesTitle`). */
 const TITLE_SHARE = { [TITLE_MOVE]: TITLE_MOVE, default: 'none' };
@@ -48,42 +49,45 @@ export function ToolList({
         className,
       )}
     >
-      {tools.map((tool) => (
-        <li key={`${tool.category}/${tool.slug}`} className="@container flex min-w-0 bg-surface">
-          <Link
-            href={toolPath(tool)}
-            carriesTitle={carriesTitles}
-            className="group go-arrow flex min-w-0 flex-1 flex-col gap-1 px-4 py-3.5 shade hover:bg-accent-soft focus-visible:-outline-offset-2 active:bg-accent-soft"
-          >
-            <span className="flex items-center gap-2 pr-4">
-              {showCategory ? <CategoryDot id={tool.category} /> : null}
-              <span className="min-w-0 truncate text-sm font-semibold text-ink">
-                {carriesTitles ? (
-                  <ViewTransition
-                    name={titleMoveName(tool.category, tool.slug)}
-                    share={TITLE_SHARE}
-                    default="none"
-                  >
-                    <span className="inline-block max-w-full truncate align-bottom">
-                      {tool.title}
-                    </span>
-                  </ViewTransition>
-                ) : (
-                  tool.title
-                )}
-              </span>
-              {badges?.[`${tool.category}/${tool.slug}`] ? (
-                <span className="hidden shrink-0 rounded-full border border-line px-1.5 font-mono text-2xs text-ink-soft tabular @[21rem]:inline">
-                  {badges[`${tool.category}/${tool.slug}`]}
+      {tools.map((tool) => {
+        const id = `${tool.category}/${tool.slug}`;
+        return (
+          <li key={id} className="@container flex min-w-0 bg-surface">
+            <Link
+              href={toolPath(tool)}
+              carriesTitle={carriesTitles}
+              className="group go-arrow flex min-w-0 flex-1 flex-col gap-1 px-4 py-3.5 shade hover:bg-accent-soft focus-visible:-outline-offset-2 active:bg-accent-soft"
+            >
+              <span className="flex items-center gap-2 pr-4">
+                {showCategory ? <CategoryDot id={tool.category} /> : null}
+                <span className="min-w-0 truncate text-sm font-semibold text-ink">
+                  {carriesTitles ? (
+                    <ViewTransition
+                      name={titleMoveName(tool.category, tool.slug)}
+                      share={TITLE_SHARE}
+                      default="none"
+                    >
+                      <span className="inline-block max-w-full truncate align-bottom">
+                        <TTool id={id} field="title" fallback={tool.title} />
+                      </span>
+                    </ViewTransition>
+                  ) : (
+                    <TTool id={id} field="title" fallback={tool.title} />
+                  )}
                 </span>
-              ) : null}
-            </span>
-            <span className="line-clamp-2 text-[13px] leading-snug text-ink-soft">
-              {tool.description}
-            </span>
-          </Link>
-        </li>
-      ))}
+                {badges?.[id] ? (
+                  <span className="hidden shrink-0 rounded-full border border-line px-1.5 font-mono text-2xs text-ink-soft tabular @[21rem]:inline">
+                    {badges[id]}
+                  </span>
+                ) : null}
+              </span>
+              <span className="line-clamp-2 text-[13px] leading-snug text-ink-soft">
+                <TTool id={id} field="short" fallback={tool.description} />
+              </span>
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }

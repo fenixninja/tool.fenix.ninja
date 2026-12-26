@@ -19,6 +19,7 @@ import {
 } from '@/site/icons';
 import { JsonLd, ORGANIZATION_ID, organizationSchema, WEBSITE_ID } from '@/site/JsonLd';
 import { Link } from '@/site/Link';
+import { T, TCategory } from '@/site/LocaleControls';
 import { pageMetadata } from '@/site/metadata';
 import { HomePins } from '@/site/PinnedTools';
 import { exampleTools, getToolById, toolCount, toolsInCategory } from '@/site/registry';
@@ -278,8 +279,11 @@ export default function HomePage() {
             <p className="label-caps tabular max-sm:tracking-[0.02em]">
               {s.homeStats(total, categories.length)}
             </p>
-            <h1 className="mx-auto mt-3 max-w-2xl text-[1.75rem] leading-[1.1] font-semibold tracking-[-0.03em] text-balance text-ink sm:text-[2.625rem]">
-              {s.homeHeading(siteConfig.tagline)}
+            <h1
+              style={{ fontFamily: 'var(--font-display)' }}
+              className="mx-auto mt-3 max-w-3xl text-[1.5rem] leading-[1.15] font-semibold tracking-[0.02em] text-balance text-ink sm:text-[2.25rem]"
+            >
+              <T table={s} k="homeHeading" args={[siteConfig.tagline]} />
             </h1>
           </div>
           <div className="mt-10 sm:mt-12">
@@ -293,7 +297,7 @@ export default function HomePage() {
       </section>
 
       {/* Steps back while a file is held over the window: the hero is where it goes. */}
-      <div className="mx-auto max-w-[84rem] px-4 pt-10 transition-opacity duration-(--motion-short) sm:px-6 dragging:opacity-40">
+      <div className="fenix-shell pt-10 transition-opacity duration-(--motion-short) dragging:opacity-40">
         <HomePins
           hues={categoryHues}
           favoritesIcon={<Star aria-hidden="true" />}
@@ -314,13 +318,15 @@ export default function HomePage() {
         <section aria-label={s.browseByCategory}>
           <div className="mb-4 flex items-baseline justify-between gap-4">
             <h2 id="categories-heading" className="text-xl font-semibold tracking-tight text-ink">
-              {s.browseByCategory}
+              <T table={s} k="browseByCategory" />
             </h2>
             <Link
               href="/tools/"
               className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-accent-text hover:underline"
             >
-              <span>{s.browseAllTools(total)}</span>
+              <span>
+                <T table={s} k="browseAllTools" args={[total]} />
+              </span>
               <ArrowRight aria-hidden="true" className="size-3.5" />
             </Link>
           </div>
@@ -337,14 +343,14 @@ export default function HomePage() {
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className="truncate text-sm font-semibold text-ink">
-                          {category.name}
+                          <TCategory id={category.id} field="name" fallback={category.name} />
                         </span>
                         <span className="shrink-0 rounded-full border border-line bg-canvas px-1.5 font-mono text-2xs text-ink-soft tabular group-hover:border-accent-line group-hover:bg-surface">
                           {count}
                         </span>
                       </span>
                       <span className="mt-0.5 block text-[13px] leading-snug text-ink-soft">
-                        {category.blurb}
+                        <TCategory id={category.id} field="blurb" fallback={category.blurb} />
                       </span>
                     </span>
                   </Link>
@@ -358,17 +364,22 @@ export default function HomePage() {
           <section aria-label={s.popularTools} className="mt-14">
             <div className="mb-4 flex items-baseline justify-between gap-4">
               <h2 id="popular-heading" className="text-xl font-semibold tracking-tight text-ink">
-                {s.popularTools}
+                <T table={s} k="popularTools" />
               </h2>
               <p className="text-[13px] text-ink-faint max-sm:hidden touch:hidden">
-                <span>{`${s.pressKeyBefore} `}</span>
+                <span>
+                  <T table={s} k="pressKeyBefore" />{' '}
+                </span>
                 <kbd
                   translate="no"
                   className="rounded-sm border border-line-strong bg-surface px-1 text-2xs"
                 >
                   /
                 </kbd>
-                <span>{` ${s.pressKeyAfter}`}</span>
+                <span>
+                  {' '}
+                  <T table={s} k="pressKeyAfter" />
+                </span>
               </p>
             </div>
             <ToolList tools={popular} showCategory />

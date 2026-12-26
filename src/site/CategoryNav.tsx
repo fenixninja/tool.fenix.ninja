@@ -1,6 +1,8 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { spanishCategory } from '@/i18n/register-es';
+import { useAppLocale } from './locale-store';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { motionAllowed } from '@/lib/motion';
 import { centredScroll, STRIP_SETTLE_MS } from './category-strip-scroll';
@@ -24,6 +26,7 @@ export function CategoryNav({
   label: string;
 }) {
   const pathname = usePathname();
+  const locale = useAppLocale();
   const current = pathname.split('/')[1] ?? '';
   const strip = useRef<HTMLUListElement>(null);
   const [more, setMore] = useState({ start: false, end: false });
@@ -75,12 +78,12 @@ export function CategoryNav({
   }, [current]);
 
   return (
-    <nav aria-label={label} className="border-b border-line bg-canvas">
+    <nav aria-label={label} className="border-b border-line bg-sunken/55 backdrop-blur-sm">
       <ul
         ref={strip}
         data-more-start={more.start || undefined}
         data-more-end={more.end || undefined}
-        className="mx-auto flex max-w-[84rem] scroll-px-6 scrollbar-slim items-center gap-1 overflow-x-auto px-3 py-1.5 sm:px-5"
+        className="fenix-shell flex scroll-px-6 scrollbar-slim items-center gap-1 overflow-x-auto py-1.5"
       >
         {items.map((item) => (
           <li key={item.id} className="shrink-0">
@@ -93,7 +96,7 @@ export function CategoryNav({
               className="cat-chip flex h-8 press items-center gap-2 rounded-md px-2.5 text-[13px] font-medium whitespace-nowrap max-sm:h-9"
             >
               <span aria-hidden="true" className="cat-dot size-1.5 rounded-full" />
-              <span>{item.label}</span>
+              <span>{locale === 'es' ? (spanishCategory(item.id)?.short ?? item.label) : item.label}</span>
             </Link>
           </li>
         ))}

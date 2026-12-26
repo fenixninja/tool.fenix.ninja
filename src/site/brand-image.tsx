@@ -2,16 +2,14 @@ import { ImageResponse } from 'next/og';
 import { siteConfig } from '@/site.config';
 import { s } from '@/strings/site/pages';
 
-const TEAL = '#0b7c78';
+const ACCENT = '#F25C1F';
 
 /**
  * The site mark as a PNG at any size, for touch icons and the web manifest.
  *
  * `maskable`: the glyph inside the central 80% "safe zone" of a square tile.
  * `fullBleed`: the tile reaches every edge, square, with the glyph at its usual
- * share of the tile. For the Apple touch icon: iOS paints transparent pixels
- * black and rounds the corners itself, so a rounded tile with a clear margin
- * shows up with a black frame.
+ * share of the tile.
  */
 export function iconResponse(
   size: number,
@@ -29,7 +27,7 @@ export function iconResponse(
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: edgeToEdge ? TEAL : 'transparent',
+        background: edgeToEdge ? ACCENT : 'transparent',
       }}
     >
       <div
@@ -37,7 +35,7 @@ export function iconResponse(
           width: tile,
           height: tile,
           borderRadius: radius,
-          background: TEAL,
+          background: ACCENT,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -47,7 +45,7 @@ export function iconResponse(
           <path
             d="M7.25 9h9.5M7.25 9v3.75a4.75 4.75 0 0 0 9.5 0V9"
             fill="none"
-            stroke="#fff"
+            stroke="#0F0F0F"
             strokeWidth="1.9"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -70,11 +68,11 @@ export function socialCardResponse(stats: { tools: number; categories: number })
         flexDirection: 'column',
         justifyContent: 'space-between',
         padding: 72,
-        background: '#0f1217',
-        color: '#f1f3f5',
+        background: '#0F0F0F',
+        color: '#F2F2F0',
         backgroundImage:
-          'linear-gradient(to right, rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.045) 1px, transparent 1px)',
-        backgroundSize: '48px 48px',
+          'linear-gradient(to right, rgba(242,242,240,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(242,242,240,0.03) 1px, transparent 1px)',
+        backgroundSize: '64px 64px',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
@@ -82,8 +80,8 @@ export function socialCardResponse(stats: { tools: number; categories: number })
           style={{
             width: 64,
             height: 64,
-            borderRadius: 18,
-            background: '#2cc9bc',
+            borderRadius: 12,
+            background: '#F25C1F',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -93,7 +91,7 @@ export function socialCardResponse(stats: { tools: number; categories: number })
             <path
               d="M7.25 9h9.5M7.25 9v3.75a4.75 4.75 0 0 0 9.5 0V9"
               fill="none"
-              stroke="#0f1217"
+              stroke="#0F0F0F"
               strokeWidth="1.9"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -115,17 +113,17 @@ export function socialCardResponse(stats: { tools: number; categories: number })
         >
           {`${siteConfig.tagline}.`}
         </div>
-        <div style={{ fontSize: 30, color: '#a9b1bd', maxWidth: 900, lineHeight: 1.35 }}>
+        <div style={{ fontSize: 30, color: 'rgba(242,242,240,0.68)', maxWidth: 900, lineHeight: 1.35 }}>
           {s.pdfsImagesAudioVideo}
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 14, fontSize: 24, color: '#2cc9bc' }}>
+      <div style={{ display: 'flex', gap: 14, fontSize: 24, color: '#F25C1F' }}>
         <div
           style={{
             display: 'flex',
-            border: '1px solid #26404a',
-            borderRadius: 10,
+            border: '1px solid rgba(242,92,31,0.48)',
+            borderRadius: 8,
             padding: '10px 18px',
           }}
         >
@@ -134,8 +132,8 @@ export function socialCardResponse(stats: { tools: number; categories: number })
         <div
           style={{
             display: 'flex',
-            border: '1px solid #26404a',
-            borderRadius: 10,
+            border: '1px solid rgba(242,92,31,0.48)',
+            borderRadius: 8,
             padding: '10px 18px',
           }}
         >
@@ -144,8 +142,8 @@ export function socialCardResponse(stats: { tools: number; categories: number })
         <div
           style={{
             display: 'flex',
-            border: '1px solid #26404a',
-            borderRadius: 10,
+            border: '1px solid rgba(242,92,31,0.48)',
+            borderRadius: 8,
             padding: '10px 18px',
           }}
         >

@@ -14,6 +14,8 @@ export const s = defineStrings('site/header', {
   categories: 'Categories',
   switchBetweenLightAndDark: 'Switch between light and dark theme',
   switchTheme: 'Switch theme',
+  switchToEnglish: 'Switch to English',
+  switchToSpanish: 'Cambiar a español',
   ctrl: 'Ctrl',
   searchPlaceholder: 'Search tools…',
   searchLabel: 'Search tools',

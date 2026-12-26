@@ -1,29 +1,22 @@
 import { categories } from '@/content/categories';
+import { code } from '@/lib/strings';
 import { siteConfig } from '@/site.config';
 import { CategoryNav } from './CategoryNav';
 import { OpenFileButton } from './FileEntry';
-import { GitHubMark, History, Moon, RotateCw, Search, Star, Sun, WifiOff } from './icons';
+import { History, RotateCw, Search, Star, WifiOff } from './icons';
 import { Link } from './Link';
+import { LocaleToggle, T } from './LocaleControls';
 import { Logo } from './Logo';
 import { OfflineStatus } from './OfflineStatus';
 import { SearchTrigger } from './SearchTrigger';
-import { ThemeToggle } from './ThemeControls';
 import { s } from '@/strings/site/header';
 import { s as offline } from '@/strings/site/offline-status';
 
 const NAV_LINK =
-  'flex h-9 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-ink-soft press hover:bg-sunken hover:text-ink';
+  'flex h-9 items-center gap-1.5 rounded-[8px] px-2.5 text-[13px] font-medium text-ink-soft press hover:bg-sunken hover:text-ink';
 
-/*
- * The link to the repository. It is the one thing in the row that leaves the site, so from the
- * width at which it has words it is drawn as a thing of its own: a key standing on the bar, not
- * one more ghost link. Below that it is the mark alone, like its neighbours, and under 390 px,
- * where the row is full with the search button and the four that are already there, it is left
- * out: the home page and the footer carry the link at that width. No star is drawn beside the
- * words, because two places along is the star that means "Favorites".
- */
-const REPO_LINK =
-  'hidden h-9 w-8 shrink-0 press items-center justify-center gap-1.5 rounded-md text-[13px] font-medium text-ink-soft hover:bg-sunken hover:text-ink min-[24.375rem]:flex sm:w-9 md:mx-1.5 md:h-8 md:w-auto md:border md:border-line-strong md:bg-surface md:pr-3 md:pl-2.5 md:text-ink md:shadow-lift md:inset-shadow-lit md:hover:border-accent-line md:hover:bg-accent-soft';
+const FENIX_LINK =
+  'hidden h-8 shrink-0 press items-center justify-center rounded-[8px] border border-line-strong bg-surface px-3 font-mono text-[12px] font-medium text-ink-soft hover:border-accent-line hover:bg-accent-soft hover:text-ink sm:inline-flex';
 
 export function SiteHeader() {
   return (
@@ -31,13 +24,13 @@ export function SiteHeader() {
       {/* Named so that it holds still while a page cross-fades beneath it. */}
       <header
         style={{ viewTransitionName: 'site-header' }}
-        className="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur-md"
+        className="sticky top-0 z-30 border-b border-line bg-sunken/85 backdrop-blur-md"
       >
-        <div className="mx-auto flex h-14 max-w-[84rem] items-center gap-3 px-3 max-[20rem]:gap-2 sm:px-5">
+        <div className="fenix-shell flex h-14 items-center gap-3 max-[20rem]:gap-2">
           <Link
             href="/"
             aria-label={s.home(siteConfig.name)}
-            className="mr-1 flex shrink-0 items-center rounded-md py-1 pr-1"
+            className="mr-1 flex shrink-0 items-center rounded-[8px] py-1 pr-1"
           >
             <Logo />
           </Link>
@@ -49,38 +42,24 @@ export function SiteHeader() {
               ctrl={s.ctrl}
             />
           </div>
-          <nav aria-label={s.yourTools} className="flex shrink-0 items-center">
+          <nav aria-label={s.yourTools} className="flex shrink-0 items-center gap-1">
             <OpenFileButton />
             <Link href="/favorites/" className={NAV_LINK}>
               <Star aria-hidden="true" className="size-4" />
-              <span className="max-md:sr-only">{s.favorites}</span>
+              <span className="max-md:sr-only">
+                <T table={s} k="favorites" />
+              </span>
             </Link>
             <Link href="/recent/" className={NAV_LINK}>
               <History aria-hidden="true" className="size-4" />
-              <span className="max-md:sr-only">{s.recent}</span>
+              <span className="max-md:sr-only">
+                <T table={s} k="recent" />
+              </span>
             </Link>
-            {siteConfig.repoUrl ? (
-              <a
-                href={siteConfig.repoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={s.starOnGitHub}
-                title={s.starTitle(siteConfig.name)}
-                className={REPO_LINK}
-              >
-                <GitHubMark className="size-4 shrink-0" />
-                <span className="max-md:hidden">
-                  {s.star}
-                  <span className="max-lg:hidden">{` ${s.onGitHub}`}</span>
-                </span>
-              </a>
-            ) : null}
-            <ThemeToggle
-              sun={<Sun aria-hidden="true" />}
-              moon={<Moon aria-hidden="true" />}
-              label={s.switchBetweenLightAndDark}
-              title={s.switchTheme}
-            />
+            <LocaleToggle />
+            <a href="https://fenix.ninja" className={FENIX_LINK}>
+              {code`fenix.ninja`}
+            </a>
           </nav>
         </div>
         <OfflineStatus

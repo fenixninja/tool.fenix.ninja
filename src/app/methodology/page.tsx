@@ -101,11 +101,8 @@ export default function MethodologyPage() {
         </p>
         <ul>
           {STANDARDS.map((standard) => (
-            <li key={standard.href}>
-              <a href={standard.href} rel="noopener noreferrer">
-                {standard.name}
-              </a>
-              : {standard.use}.
+            <li key={standard.name}>
+              <strong>{standard.name}</strong>: {standard.use}.
             </li>
           ))}
         </ul>

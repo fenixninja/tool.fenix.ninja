@@ -2,7 +2,6 @@ import { reporterSrc } from '@/generated/error-reports';
 import { storageKey } from '@/lib/storage';
 import { errorReportsBootScript } from './error-reports-boot-script';
 import { earlyPaletteScript } from './palette-boot-script';
-import { CHOSEN_THEME_COLOR_ATTR, THEME_COLORS } from './theme-color';
 
 /**
  * Runs before first paint, inline in <head>, so the page never flashes the
@@ -22,6 +21,7 @@ const KEYS = JSON.stringify({
   settings: storageKey('settings'),
   favorites: storageKey('favorites'),
   recents: storageKey('recents'),
+  locale: storageKey('locale'),
 });
 
 /*
@@ -40,20 +40,10 @@ const source = `(function () {
   var keys = ${KEYS};
   try {
     var settings = read(keys.settings, {});
-    var chosen = settings.theme === 'dark' || settings.theme === 'light' ? settings.theme : null;
-    var dark = chosen === 'dark' || (!chosen && matchMedia('(prefers-color-scheme: dark)').matches);
-    root.dataset.theme = dark ? 'dark' : 'light';
+    root.dataset.theme = 'dark';
     if (settings.motion === 'reduce') root.dataset.motion = 'reduce';
-    if (chosen) {
-      var colors = ${JSON.stringify(THEME_COLORS)};
-      var meta = document.createElement('meta');
-      meta.name = 'theme-color';
-      meta.content = colors[chosen];
-      meta.setAttribute(${JSON.stringify(CHOSEN_THEME_COLOR_ATTR)}, '');
-      document.head.insertBefore(meta, document.head.querySelector('meta[name="theme-color"]'));
-    }
   } catch (error) {
-    if (!root.dataset.theme) root.dataset.theme = 'light';
+    if (!root.dataset.theme) root.dataset.theme = 'dark';
   }
   try {
     var id = /^[a-z]+\\/[a-z0-9-]+$/;
@@ -79,6 +69,21 @@ const source = `(function () {
     if (!navigator.clipboard.read) root.dataset.nopaste = '';
   } catch (error) {
     root.dataset.nopaste = '';
+  }
+  try {
+    var savedLocale = localStorage.getItem(keys.locale);
+    var chosenLocale = savedLocale === 'es' || savedLocale === 'en' ? savedLocale : null;
+    if (!chosenLocale) {
+      var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+      for (var k = 0; k < langs.length; k++) {
+        if (/^(es|ca|gl|eu)\\b/i.test(String(langs[k]))) { chosenLocale = 'es'; break; }
+      }
+      if (!chosenLocale) chosenLocale = 'en';
+    }
+    root.dataset.locale = chosenLocale;
+    root.lang = chosenLocale;
+  } catch (error) {
+    root.dataset.locale = 'en';
   }
 })();
 ${earlyPaletteScript}`;

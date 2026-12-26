@@ -79,7 +79,12 @@ const nextConfig: NextConfig = {
     // prompted mid-build.
     agentUpgrade: false,
   },
-  ...(isDev ? { headers: async () => devHeaders() } : {}),
+  ...(isDev
+    ? {
+        allowedDevOrigins: ['192.168.1.251'],
+        headers: async () => devHeaders(),
+      }
+    : {}),
 };
 
 export default nextConfig;

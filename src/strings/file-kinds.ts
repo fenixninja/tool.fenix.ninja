@@ -74,7 +74,7 @@ export const s = defineStrings('lib/file-kinds', {
   zstandardFile: 'Zstandard file',
   brotliFile: 'Brotli file',
   javaArchive: 'Java archive',
-  androidPackage: 'Android package',
+  androidPackage: 'APK package',
   truetypeFont: 'TrueType font',
   opentypeFont: 'OpenType font',
   woffFont: 'WOFF font',
