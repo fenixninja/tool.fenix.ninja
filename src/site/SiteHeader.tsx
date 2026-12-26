@@ -47,13 +47,13 @@ export function SiteHeader() {
             <Link href="/favorites/" className={NAV_LINK}>
               <Star aria-hidden="true" className="size-4" />
               <span className="max-md:sr-only">
-                <T table={s} k="favorites" />
+                <T ns="site/header" k="favorites" en={s.favorites} />
               </span>
             </Link>
             <Link href="/recent/" className={NAV_LINK}>
               <History aria-hidden="true" className="size-4" />
               <span className="max-md:sr-only">
-                <T table={s} k="recent" />
+                <T ns="site/header" k="recent" en={s.recent} />
               </span>
             </Link>
             <LocaleToggle />

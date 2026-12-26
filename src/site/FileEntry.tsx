@@ -126,7 +126,7 @@ export function OpenFileButton({ className }: { className?: string }) {
       >
         <FolderOpen aria-hidden="true" className="size-4" />
         <span className="max-lg:sr-only">
-          <T table={s} k="openAFile" />
+          <T ns="site/file-entry" k="openAFile" en={s.openAFile} />
         </span>
       </button>
     </>

@@ -115,6 +115,14 @@ export function currentLocale(): string {
   return active;
 }
 
+export function lookupTranslation(
+  namespace: string,
+  key: string,
+  locale: string = active,
+): StringValue | undefined {
+  return translations.get(locale)?.get(namespace)?.[key];
+}
+
 /**
  * The same table in a named language, whatever `setLocale` says. For code
  * that renders several languages in one process (the static build), where a

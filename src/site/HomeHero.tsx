@@ -104,14 +104,14 @@ export function HomeHero({ toolCount }: { toolCount: number }) {
                 <div className="transition-opacity duration-(--motion-quick) dragging:opacity-0">
                   <p className={cx(TITLE_CLASS, 'text-ink')}>
                     <span className="touch:hidden">
-                      <T table={s} k="invitation" />
+                      <T ns="site/file-entry" k="invitation" en={s.invitation} />
                     </span>
                     <span className="hidden touch:inline">
-                      <T table={s} k="invitationTouch" />
+                      <T ns="site/file-entry" k="invitationTouch" en={s.invitationTouch} />
                     </span>
                   </p>
                   <p className={cx(HINT_CLASS, 'text-ink-soft')}>
-                    <T table={s} k="figureItOut" />
+                    <T ns="site/file-entry" k="figureItOut" en={s.figureItOut} />
                   </p>
                 </div>
                 {/* Said in the same place while a file is held over the window. For a
@@ -121,10 +121,10 @@ export function HomeHero({ toolCount }: { toolCount: number }) {
                   className="absolute inset-0 opacity-0 transition-opacity duration-(--motion-short) dragging:opacity-100"
                 >
                   <p data-drop-kind="" className={cx(TITLE_CLASS, 'truncate text-accent-text')}>
-                    <T table={s} k="dropHere" />
+                    <T ns="site/file-entry" k="dropHere" en={s.dropHere} />
                   </p>
                   <p data-drop-hint="" className={cx(HINT_CLASS, 'text-ink')}>
-                    <T table={s} k="dropHint" />
+                    <T ns="site/file-entry" k="dropHint" en={s.dropHint} />
                   </p>
                 </div>
               </div>
@@ -138,7 +138,7 @@ export function HomeHero({ toolCount }: { toolCount: number }) {
                   >
                     <FolderOpen aria-hidden="true" className="-ml-0.5 size-4" />
                     <span>
-                      <T table={s} k="chooseAFile" />
+                      <T ns="site/file-entry" k="chooseAFile" en={s.chooseAFile} />
                     </span>
                   </button>
                   <button
@@ -150,7 +150,7 @@ export function HomeHero({ toolCount }: { toolCount: number }) {
                   >
                     <ClipboardPaste aria-hidden="true" className="-ml-0.5 size-4" />
                     <span>
-                      <T table={s} k="paste" />
+                      <T ns="site/file-entry" k="paste" en={s.paste} />
                     </span>
                     {/* The shortcut means nothing on a touch screen with no keyboard. */}
                     <span
@@ -172,7 +172,7 @@ export function HomeHero({ toolCount }: { toolCount: number }) {
                     className="mt-px size-4 shrink-0 text-accent-text"
                   />
                   <span>
-                    <T table={s} k="filesStay" />
+                    <T ns="site/file-entry" k="filesStay" en={s.filesStay} />
                   </span>
                 </p>
               </div>

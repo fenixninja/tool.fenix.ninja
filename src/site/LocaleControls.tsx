@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { spanishCategory, spanishTool } from '@/i18n/register-es';
-import type { StringTable } from '@/lib/strings';
+import { lookupTranslation } from '@/lib/strings';
 import { s as headerStrings } from '@/strings/site/header';
 import { setAppLocale, syncInitialLocale, useAppLocale } from './locale-store';
 
@@ -33,21 +33,27 @@ export function LocaleToggle() {
   );
 }
 
-/** Renders a string from a `defineStrings` table reactively without hydration mismatch. */
-export function T<TTable extends StringTable>({
-  table,
+/** Renders a registered translation reactively without passing non-serializable tables from RSC. */
+export function T({
+  ns,
   k,
+  en,
   args,
 }: {
-  table: TTable;
-  k: keyof TTable;
-  args?: unknown[];
+  ns: string;
+  k: string;
+  en: string;
+  args?: readonly (string | number)[];
 }) {
-  useAppLocale();
-  const value = table[k];
-  const text =
-    typeof value === 'function' ? (value as (...a: unknown[]) => string)(...(args ?? [])) : value;
-  return <>{String(text ?? '')}</>;
+  const locale = useAppLocale();
+  if (locale === 'es') {
+    const value = lookupTranslation(ns, k, 'es');
+    if (typeof value === 'function') {
+      return <>{(value as (...a: readonly (string | number)[]) => string)(...(args ?? []))}</>;
+    }
+    if (typeof value === 'string') return <>{value}</>;
+  }
+  return <>{en}</>;
 }
 
 /** Renders a translated category field (`name`, `short`, `blurb`) with English fallback. */

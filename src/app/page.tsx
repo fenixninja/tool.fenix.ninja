@@ -283,7 +283,12 @@ export default function HomePage() {
               style={{ fontFamily: 'var(--font-display)' }}
               className="mx-auto mt-3 max-w-3xl text-[1.5rem] leading-[1.15] font-semibold tracking-[0.02em] text-balance text-ink sm:text-[2.25rem]"
             >
-              <T table={s} k="homeHeading" args={[siteConfig.tagline]} />
+              <T
+                ns="site/pages"
+                k="homeHeading"
+                en={s.homeHeading(siteConfig.tagline)}
+                args={[siteConfig.tagline]}
+              />
             </h1>
           </div>
           <div className="mt-10 sm:mt-12">
@@ -318,14 +323,14 @@ export default function HomePage() {
         <section aria-label={s.browseByCategory}>
           <div className="mb-4 flex items-baseline justify-between gap-4">
             <h2 id="categories-heading" className="text-xl font-semibold tracking-tight text-ink">
-              <T table={s} k="browseByCategory" />
+              <T ns="site/pages" k="browseByCategory" en={s.browseByCategory} />
             </h2>
             <Link
               href="/tools/"
               className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-accent-text hover:underline"
             >
               <span>
-                <T table={s} k="browseAllTools" args={[total]} />
+                <T ns="site/pages" k="browseAllTools" en={s.browseAllTools(total)} args={[total]} />
               </span>
               <ArrowRight aria-hidden="true" className="size-3.5" />
             </Link>
@@ -364,11 +369,11 @@ export default function HomePage() {
           <section aria-label={s.popularTools} className="mt-14">
             <div className="mb-4 flex items-baseline justify-between gap-4">
               <h2 id="popular-heading" className="text-xl font-semibold tracking-tight text-ink">
-                <T table={s} k="popularTools" />
+                <T ns="site/pages" k="popularTools" en={s.popularTools} />
               </h2>
               <p className="text-[13px] text-ink-faint max-sm:hidden touch:hidden">
                 <span>
-                  <T table={s} k="pressKeyBefore" />{' '}
+                  <T ns="site/pages" k="pressKeyBefore" en={s.pressKeyBefore} />{' '}
                 </span>
                 <kbd
                   translate="no"
@@ -378,7 +383,7 @@ export default function HomePage() {
                 </kbd>
                 <span>
                   {' '}
-                  <T table={s} k="pressKeyAfter" />
+                  <T ns="site/pages" k="pressKeyAfter" en={s.pressKeyAfter} />
                 </span>
               </p>
             </div>
