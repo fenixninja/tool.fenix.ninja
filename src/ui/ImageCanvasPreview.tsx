@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { decodeImage } from '@/engines/image-canvas';
 import { isAbortError } from '@/lib/errors';
 import { s } from '@/strings/ui/preview';
-import { Card } from './primitives';
+import { Card } from './Pane';
 
 const MAX_PREVIEW_EDGE = 960;
 
