@@ -132,31 +132,115 @@
     }
   },
   "categories": {
-    "pdf": { "name": "PDF y Documentos", "short": "PDF", "blurb": "Unir, dividir, reordenar, comprimir y convertir documentos." },
-    "image": { "name": "Imágenes", "short": "Imágenes", "blurb": "Redimensionar, recortar, convertir, comprimir y editar fotos." },
-    "media": { "name": "Audio y Vídeo", "short": "Multimedia", "blurb": "Recortar, convertir, extraer audio y ajustar medios." },
-    "code": { "name": "Código y Desarrollo", "short": "Código", "blurb": "Formatear, validar, depurar y probar código y APIs." },
-    "data": { "name": "Datos", "short": "Datos", "blurb": "Convertir y limpiar JSON, CSV, YAML, XML y hojas." },
-    "text": { "name": "Texto", "short": "Texto", "blurb": "Contar, limpiar, comparar y transformar texto." },
-    "design": { "name": "Diseño y Color", "short": "Diseño", "blurb": "Paletas, gradientes, contraste, SVG y tipografía." },
-    "calc": { "name": "Calculadoras", "short": "Cálculo", "blurb": "Finanzas, unidades, fechas, porcentajes y matemáticas." },
-    "security": { "name": "Seguridad", "short": "Seguridad", "blurb": "Contraseñas, hashes, JWT, cifrado y claves." },
-    "business": { "name": "Negocio", "short": "Negocio", "blurb": "Facturas, recibos, presupuestos y utilidades de oficina." },
-    "social": { "name": "Redes Sociales", "short": "Social", "blurb": "Recortes, vistas previas y formatos para redes." },
-    "files": { "name": "Archivos", "short": "Archivos", "blurb": "ZIP, inspección, hashes y conversión de archivos." }
+    "pdf": {
+      "name": "PDF y Documentos",
+      "short": "PDF",
+      "blurb": "Unir, dividir, reordenar, comprimir y convertir documentos."
+    },
+    "image": {
+      "name": "Imágenes",
+      "short": "Imágenes",
+      "blurb": "Redimensionar, recortar, convertir, comprimir y editar fotos."
+    },
+    "media": {
+      "name": "Audio y Vídeo",
+      "short": "Multimedia",
+      "blurb": "Recortar, convertir, extraer audio y ajustar medios."
+    },
+    "code": {
+      "name": "Código y Desarrollo",
+      "short": "Código",
+      "blurb": "Formatear, validar, depurar y probar código y APIs."
+    },
+    "data": {
+      "name": "Datos",
+      "short": "Datos",
+      "blurb": "Convertir y limpiar JSON, CSV, YAML, XML y hojas."
+    },
+    "text": {
+      "name": "Texto",
+      "short": "Texto",
+      "blurb": "Contar, limpiar, comparar y transformar texto."
+    },
+    "design": {
+      "name": "Diseño y Color",
+      "short": "Diseño",
+      "blurb": "Paletas, gradientes, contraste, SVG y tipografía."
+    },
+    "calc": {
+      "name": "Calculadoras",
+      "short": "Cálculo",
+      "blurb": "Finanzas, unidades, fechas, porcentajes y matemáticas."
+    },
+    "security": {
+      "name": "Seguridad",
+      "short": "Seguridad",
+      "blurb": "Contraseñas, hashes, JWT, cifrado y claves."
+    },
+    "business": {
+      "name": "Negocio",
+      "short": "Negocio",
+      "blurb": "Facturas, recibos, presupuestos y utilidades de oficina."
+    },
+    "social": {
+      "name": "Redes Sociales",
+      "short": "Social",
+      "blurb": "Recortes, vistas previas y formatos para redes."
+    },
+    "files": {
+      "name": "Archivos",
+      "short": "Archivos",
+      "blurb": "ZIP, inspección, hashes y conversión de archivos."
+    }
   },
   "tools": {
-    "pdf/merge-pdf": { "title": "Unir PDF", "short": "Combina varios archivos PDF en un solo documento." },
-    "pdf/split-pdf": { "title": "Dividir PDF", "short": "Extrae páginas o separa un PDF en varios archivos." },
-    "pdf/compress-pdf": { "title": "Comprimir PDF", "short": "Reduce el peso de un PDF manteniendo la calidad." },
-    "pdf/pdf-to-images": { "title": "PDF a imágenes", "short": "Convierte cada página de un PDF en PNG o JPG." },
-    "pdf/images-to-pdf": { "title": "Imágenes a PDF", "short": "Une fotos o capturas en un único PDF." },
-    "image/resize-image": { "title": "Redimensionar imagen", "short": "Cambia el ancho y alto de cualquier imagen." },
-    "image/compress-image": { "title": "Comprimir imagen", "short": "Reduce el tamaño de PNG, JPG o WebP sin subir nada." },
-    "image/convert-image": { "title": "Convertir imagen", "short": "Pasa imágenes entre PNG, JPG, WebP y AVIF." },
-    "media/trim-video": { "title": "Recortar vídeo", "short": "Corta fragmentos de un vídeo en tu navegador." },
-    "code/json-formatter": { "title": "Formatear JSON", "short": "Embellece, valida y minifica JSON al instante." },
-    "security/password-generator": { "title": "Generador de contraseñas", "short": "Crea contraseñas seguras de forma local." },
-    "design/qr-code-generator": { "title": "Generador de códigos QR", "short": "Crea códigos QR en SVG o PNG sin rastreadores." }
+    "pdf/merge-pdf": {
+      "title": "Unir PDF",
+      "short": "Combina varios archivos PDF en un solo documento."
+    },
+    "pdf/split-pdf": {
+      "title": "Dividir PDF",
+      "short": "Extrae páginas o separa un PDF en varios archivos."
+    },
+    "pdf/compress-pdf": {
+      "title": "Comprimir PDF",
+      "short": "Reduce el peso de un PDF manteniendo la calidad."
+    },
+    "pdf/pdf-to-images": {
+      "title": "PDF a imágenes",
+      "short": "Convierte cada página de un PDF en PNG o JPG."
+    },
+    "pdf/images-to-pdf": {
+      "title": "Imágenes a PDF",
+      "short": "Une fotos o capturas en un único PDF."
+    },
+    "image/resize-image": {
+      "title": "Redimensionar imagen",
+      "short": "Cambia el ancho y alto de cualquier imagen."
+    },
+    "image/compress-image": {
+      "title": "Comprimir imagen",
+      "short": "Reduce el tamaño de PNG, JPG o WebP sin subir nada."
+    },
+    "image/convert-image": {
+      "title": "Convertir imagen",
+      "short": "Pasa imágenes entre PNG, JPG, WebP y AVIF."
+    },
+    "media/trim-video": {
+      "title": "Recortar vídeo",
+      "short": "Corta fragmentos de un vídeo en tu navegador."
+    },
+    "code/json-formatter": {
+      "title": "Formatear JSON",
+      "short": "Embellece, valida y minifica JSON al instante."
+    },
+    "security/password-generator": {
+      "title": "Generador de contraseñas",
+      "short": "Crea contraseñas seguras de forma local."
+    },
+    "design/qr-code-generator": {
+      "title": "Generador de códigos QR",
+      "short": "Crea códigos QR en SVG o PNG sin rastreadores."
+    }
   }
 }

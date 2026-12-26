@@ -26,7 +26,7 @@ export function LocaleToggle() {
       onClick={() => setAppLocale(next)}
       aria-label={label}
       title={label}
-      className="flex h-8 shrink-0 press-small items-center justify-center rounded-[8px] border border-line-strong bg-surface px-2 font-mono text-[11px] font-medium uppercase text-ink-soft hover:border-accent-line hover:bg-accent-soft hover:text-ink"
+      className="flex h-8 shrink-0 press-small items-center justify-center rounded-[8px] border border-line-strong bg-surface px-2 font-mono text-[11px] font-medium text-ink-soft uppercase hover:border-accent-line hover:bg-accent-soft hover:text-ink"
     >
       {locale === 'es' ? 'ES' : 'EN'}
     </button>
@@ -45,7 +45,8 @@ export function T<TTable extends StringTable>({
 }) {
   useAppLocale();
   const value = table[k];
-  const text = typeof value === 'function' ? (value as (...a: unknown[]) => string)(...(args ?? [])) : value;
+  const text =
+    typeof value === 'function' ? (value as (...a: unknown[]) => string)(...(args ?? [])) : value;
   return <>{String(text ?? '')}</>;
 }
 

@@ -96,7 +96,9 @@ export function CategoryNav({
               className="cat-chip flex h-8 press items-center gap-2 rounded-md px-2.5 text-[13px] font-medium whitespace-nowrap max-sm:h-9"
             >
               <span aria-hidden="true" className="cat-dot size-1.5 rounded-full" />
-              <span>{locale === 'es' ? (spanishCategory(item.id)?.short ?? item.label) : item.label}</span>
+              <span>
+                {locale === 'es' ? (spanishCategory(item.id)?.short ?? item.label) : item.label}
+              </span>
             </Link>
           </li>
         ))}

@@ -7,7 +7,11 @@ export function LogoMark({ className }: { className?: string }) {
       src="/brand/logo_unicorn-bg.png"
       alt=""
       aria-hidden="true"
-      className={className ? `${className} rounded-[8px] object-contain` : 'size-7 rounded-[8px] object-contain'}
+      className={
+        className
+          ? `${className} rounded-[8px] object-contain`
+          : 'size-7 rounded-[8px] object-contain'
+      }
     />
   );
 }

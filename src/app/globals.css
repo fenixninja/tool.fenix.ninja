@@ -14,7 +14,9 @@
   font-weight: 400;
   font-display: swap;
   src: url('/fonts/font-1.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
@@ -23,7 +25,9 @@
   font-weight: 500;
   font-display: swap;
   src: url('/fonts/font-2.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
@@ -32,7 +36,9 @@
   font-weight: 600;
   font-display: swap;
   src: url('/fonts/font-3.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
@@ -41,7 +47,9 @@
   font-weight: 700;
   font-display: swap;
   src: url('/fonts/font-4.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
@@ -50,7 +58,9 @@
   font-weight: 400;
   font-display: swap;
   src: url('/fonts/font-5.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
@@ -59,7 +69,9 @@
   font-weight: 500;
   font-display: swap;
   src: url('/fonts/font-6.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
@@ -68,7 +80,9 @@
   font-weight: 600;
   font-display: swap;
   src: url('/fonts/font-7.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 /*
@@ -112,29 +126,29 @@
   color-scheme: dark;
 
   /* fenix.ninja strict dark-first smoked-glass palette */
-  --canvas: #0F0F0F;
+  --canvas: #0f0f0f;
   --surface: rgba(22, 22, 26, 0.46);
   --sunken: rgba(16, 16, 18, 0.56);
   --line: rgba(242, 242, 240, 0.11);
   --line-strong: rgba(242, 242, 240, 0.22);
   --field: rgba(242, 242, 240, 0.34);
 
-  --ink: #F2F2F0;
+  --ink: #f2f2f0;
   --ink-soft: rgba(242, 242, 240, 0.68);
   --ink-faint: rgba(242, 242, 240, 0.48);
 
-  --accent: #F25C1F;
+  --accent: #f25c1f;
   --accent-strong: #ff6e33;
   --accent-soft: rgba(242, 92, 31, 0.14);
   --accent-line: rgba(242, 92, 31, 0.48);
-  --accent-text: #F25C1F;
-  --on-accent: #0F0F0F;
+  --accent-text: #f25c1f;
+  --on-accent: #0f0f0f;
 
-  --ok: #F25C1F;
+  --ok: #f25c1f;
   --ok-soft: rgba(242, 92, 31, 0.14);
-  --warn: #F2F2F0;
+  --warn: #f2f2f0;
   --warn-soft: rgba(242, 242, 240, 0.08);
-  --danger: #F25C1F;
+  --danger: #f25c1f;
   --danger-soft: rgba(242, 92, 31, 0.18);
 
   --mark-add: rgba(242, 92, 31, 0.22);
@@ -202,7 +216,8 @@
 
   --font-display: 'Ethnocentric', 'Inter', system-ui, -apple-system, sans-serif;
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+  --font-mono:
+    'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
 
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -413,7 +428,10 @@
       url('/brand/whitenoise.png'),
       linear-gradient(to right, rgba(242, 242, 240, 0.022) 1px, transparent 1px),
       linear-gradient(to bottom, rgba(242, 242, 240, 0.022) 1px, transparent 1px);
-    background-size: 220px 220px, 64px 64px, 64px 64px;
+    background-size:
+      220px 220px,
+      64px 64px,
+      64px 64px;
     opacity: 0.42;
     mix-blend-mode: soft-light;
   }
@@ -644,8 +662,7 @@
     -webkit-backdrop-filter: var(--glass-blur);
     box-shadow: var(--inset-shadow-lit);
     background-image:
-      linear-gradient(var(--accent), var(--accent)),
-      linear-gradient(var(--accent), var(--accent)),
+      linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)),
       linear-gradient(rgba(242, 242, 240, 0.22), rgba(242, 242, 240, 0.22)),
       linear-gradient(rgba(242, 242, 240, 0.22), rgba(242, 242, 240, 0.22));
     background-position:

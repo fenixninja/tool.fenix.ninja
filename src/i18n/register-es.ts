@@ -1,4 +1,9 @@
-import { registerStrings, type StringValue } from '@/lib/strings';
+import {
+  registerStrings,
+  type StringTable,
+  type StringValue,
+  type Translation,
+} from '@/lib/strings';
 import esData from './es.json';
 
 type EsJson = {
@@ -15,9 +20,7 @@ let registered = false;
  * Converts `{placeholder}` template strings from `es.json` into functions so
  * `defineStrings` tables that take arguments work seamlessly in Spanish.
  */
-function buildTranslation(
-  entries: Record<string, string>,
-): Record<string, StringValue> {
+function buildTranslation(entries: Record<string, string>): Translation<StringTable> {
   const out: Record<string, StringValue> = {};
   for (const [key, value] of Object.entries(entries)) {
     const placeholders = [...value.matchAll(/\{([a-zA-Z0-9_]+)\}/g)];
@@ -25,14 +28,14 @@ function buildTranslation(
       out[key] = value;
     } else {
       const names = [...new Set(placeholders.map((m) => m[1]))];
-      out[key] = (...args: unknown[]) =>
+      out[key] = ((...args: unknown[]) =>
         value.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, name: string) => {
           const index = names.indexOf(name);
           return index >= 0 && args[index] !== undefined ? String(args[index]) : '';
-        });
+        })) as StringValue;
     }
   }
-  return out;
+  return out as Translation<StringTable>;
 }
 
 /** Registers every Spanish site string table once. */
@@ -44,7 +47,9 @@ export function registerSpanishStrings(): void {
   }
 }
 
-export function spanishCategory(id: string): { name?: string; short?: string; blurb?: string } | undefined {
+export function spanishCategory(
+  id: string,
+): { name?: string; short?: string; blurb?: string } | undefined {
   return es.categories[id];
 }
 

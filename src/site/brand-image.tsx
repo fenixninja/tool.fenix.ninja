@@ -113,7 +113,9 @@ export function socialCardResponse(stats: { tools: number; categories: number })
         >
           {`${siteConfig.tagline}.`}
         </div>
-        <div style={{ fontSize: 30, color: 'rgba(242,242,240,0.68)', maxWidth: 900, lineHeight: 1.35 }}>
+        <div
+          style={{ fontSize: 30, color: 'rgba(242,242,240,0.68)', maxWidth: 900, lineHeight: 1.35 }}
+        >
           {s.pdfsImagesAudioVideo}
         </div>
       </div>
