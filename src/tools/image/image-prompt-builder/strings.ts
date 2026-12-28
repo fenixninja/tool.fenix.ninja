@@ -11,14 +11,18 @@ export const s = defineStrings('image/image-prompt-builder', {
   globalNegativeLabel: 'Global negative prompt (optional)',
   globalNegativePlaceholder: 'e.g. watermark, signature, blurry, extra fingers',
   includeNegativeToggle: 'Include Negative prompt block',
-  randomizeAll: 'Randomize all 7',
+  randomizeAll: 'Randomize all',
   clearAll: 'Reset all',
   categoriesTitle: 'Style categories',
   categoryProgress: (selectedCount: number, totalCount: number) =>
     `${selectedCount} of ${totalCount} categories configured`,
   categoryBadgeSelected: 'Selected',
+  categoryBadgeMultiSelected: (count: number) => `${count} selected`,
+  categoryBadgeMultiMode: 'Multi-select (additive)',
+  categoryMultiHint:
+    'Non-exclusive: combine as many portrait preservation and retouching rules as needed.',
   categoryBadgeCustom: 'Custom note',
-  clearCategorySelection: 'Clear preset',
+  clearCategorySelection: 'Clear selected',
   customTextLabel: 'Additional custom text for this category (optional)',
   customTextPlaceholder:
     'Add extra details, materials, mood, or specific instructions for this category...',

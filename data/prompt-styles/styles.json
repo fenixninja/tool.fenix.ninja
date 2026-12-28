@@ -141,6 +141,25 @@
         "blurry out-of-focus subject",
         "double exposure ghosting"
       ]
+    },
+    {
+      "id": "portrait-editing",
+      "order": 8,
+      "name": "Portrait Preservation and Retouching",
+      "description": "Non-exclusive additive controls to preserve exact facial identity and features or selectively soften wrinkles, remove gray hair, and refine portrait details.",
+      "itemRange": [51, 60],
+      "allowCustomText": true,
+      "selectionMode": "multiple",
+      "suggestedNegatives": [
+        "altered facial identity",
+        "plastic airbrushed skin",
+        "generic AI beauty face",
+        "erased freckles or moles",
+        "over-smoothed pores",
+        "uncanny symmetry",
+        "warped eye shape",
+        "changed nose or jawline"
+      ]
     }
   ],
   "prompts": [
@@ -928,6 +947,126 @@
       "prompt": "presented as a crisp single-frame darkroom silver-print proof plate with clean dark film-rebate edge",
       "tags": ["output-format", "darkroom-proof", "film-rebate", "presentation"],
       "previewFilename": "cat07-10-archival-contact-sheet-plate.png"
+    },
+    {
+      "id": "cat08-01-preserve-exact-facial-features",
+      "categoryId": "portrait-editing",
+      "order": 1,
+      "title": "Preserve Exact Facial Features & Identity",
+      "aspect": "Facial likeness lock",
+      "coveredItems": [51],
+      "prompt": "strictly preserve the subject's exact facial features, bone structure, eye shape, nose bridge, and recognizable likeness without altering identity",
+      "negativePrompt": "altered facial structure, morphed identity, face swap distortion",
+      "tags": ["portrait", "identity", "likeness", "preserve-face"],
+      "previewFilename": "cat08-01-preserve-exact-facial-features.png"
+    },
+    {
+      "id": "cat08-02-preserve-expression-and-gaze",
+      "categoryId": "portrait-editing",
+      "order": 2,
+      "title": "Preserve Natural Expression & Gaze",
+      "aspect": "Expression fidelity",
+      "coveredItems": [52],
+      "prompt": "keep the original facial expression, natural smile lines, and authentic eye gaze direction intact",
+      "negativePrompt": "frozen expression, altered smile, redirected gaze",
+      "tags": ["portrait", "expression", "gaze", "fidelity"],
+      "previewFilename": "cat08-02-preserve-expression-and-gaze.png"
+    },
+    {
+      "id": "cat08-03-soften-deep-wrinkles",
+      "categoryId": "portrait-editing",
+      "order": 3,
+      "title": "Soften Deep Wrinkles Naturally",
+      "aspect": "Wrinkle reduction",
+      "coveredItems": [53],
+      "prompt": "gently reduce deep forehead and under-eye wrinkles while retaining realistic natural skin texture and pores",
+      "negativePrompt": "deep harsh creases, overly airbrushed plastic skin",
+      "tags": ["portrait", "wrinkles", "retouch", "skin-texture"],
+      "previewFilename": "cat08-03-soften-deep-wrinkles.png"
+    },
+    {
+      "id": "cat08-04-remove-gray-hair",
+      "categoryId": "portrait-editing",
+      "order": 4,
+      "title": "Remove Gray Hair & Restore Natural Tone",
+      "aspect": "Hair color cleanup",
+      "coveredItems": [54],
+      "prompt": "remove gray and silver hair strands, restoring uniform rich natural hair color while keeping original hairstyle and volume",
+      "negativePrompt": "gray roots, silver streaks, patchy hair dye",
+      "tags": ["portrait", "hair", "remove-gray", "retouch"],
+      "previewFilename": "cat08-04-remove-gray-hair.png"
+    },
+    {
+      "id": "cat08-05-smooth-blemishes-keep-character",
+      "categoryId": "portrait-editing",
+      "order": 5,
+      "title": "Subtle Blemish Cleanup (Keep Freckles & Moles)",
+      "aspect": "Selective skin cleanup",
+      "coveredItems": [55],
+      "prompt": "clean up temporary skin blemishes and redness while faithfully keeping permanent moles, freckles, and natural facial character marks",
+      "negativePrompt": "erased freckles, wiped-out moles, artificial porcelain filter",
+      "tags": ["portrait", "blemishes", "freckles", "natural"],
+      "previewFilename": "cat08-05-smooth-blemishes-keep-character.png"
+    },
+    {
+      "id": "cat08-06-brighten-under-eye-fatigue",
+      "categoryId": "portrait-editing",
+      "order": 6,
+      "title": "Reduce Under-Eye Shadows & Fatigue",
+      "aspect": "Under-eye refresh",
+      "coveredItems": [56],
+      "prompt": "softly brighten dark under-eye circles and tired shadows for a rested appearance without flattening facial contours",
+      "negativePrompt": "hollow dark eye bags, over-concealed flat under-eye",
+      "tags": ["portrait", "under-eye", "rested", "retouch"],
+      "previewFilename": "cat08-06-brighten-under-eye-fatigue.png"
+    },
+    {
+      "id": "cat08-07-natural-teeth-eye-clarity",
+      "categoryId": "portrait-editing",
+      "order": 7,
+      "title": "Natural Eye Clarity & Subtle Teeth Brightening",
+      "aspect": "Eyes and smile detail",
+      "coveredItems": [57],
+      "prompt": "add subtle natural catchlight clarity to the eyes and gentle realistic teeth brightening without artificial whiteness",
+      "negativePrompt": "glowing neon whites, overly bleached teeth, glassy doll eyes",
+      "tags": ["portrait", "eyes", "teeth", "clarity"],
+      "previewFilename": "cat08-07-natural-teeth-eye-clarity.png"
+    },
+    {
+      "id": "cat08-08-tame-flyaway-hair",
+      "categoryId": "portrait-editing",
+      "order": 8,
+      "title": "Tame Flyaway Hair & Stray Strands",
+      "aspect": "Hair neatness",
+      "coveredItems": [58],
+      "prompt": "neatly tame stray flyaway hair strands around the silhouette while preserving natural hair texture and movement",
+      "negativePrompt": "helmet-like stiff hair, blurred hair edges",
+      "tags": ["portrait", "hair", "flyaways", "grooming"],
+      "previewFilename": "cat08-08-tame-flyaway-hair.png"
+    },
+    {
+      "id": "cat08-09-even-skin-tone-redness",
+      "categoryId": "portrait-editing",
+      "order": 9,
+      "title": "Balance Uneven Skin Tone & Shine",
+      "aspect": "Tone and shine balance",
+      "coveredItems": [59],
+      "prompt": "gently balance blotchy skin tone and reduce harsh specular forehead shine while keeping lifelike dermal micro-texture",
+      "negativePrompt": "greasy specular glare, chalky matte foundation mask",
+      "tags": ["portrait", "skin-tone", "shine", "retouch"],
+      "previewFilename": "cat08-09-even-skin-tone-redness.png"
+    },
+    {
+      "id": "cat08-10-subtle-rejuvenation-keep-age",
+      "categoryId": "portrait-editing",
+      "order": 10,
+      "title": "Subtle Refreshed Look (Respect Age & Likeness)",
+      "aspect": "Age-respectful retouch",
+      "coveredItems": [60],
+      "prompt": "apply a subtle refreshed, well-rested retouch that respects the person's true age, jaw contour, and authentic facial proportions",
+      "negativePrompt": "extreme de-aging, reshaped jawline, generic AI beauty face",
+      "tags": ["portrait", "rejuvenation", "age-respectful", "likeness"],
+      "previewFilename": "cat08-10-subtle-rejuvenation-keep-age.png"
     }
   ]
 }

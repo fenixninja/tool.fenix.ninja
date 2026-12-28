@@ -22,6 +22,7 @@ export function createInitialBuilderState(db: StyleDatabase = styleDatabase): Pr
   for (const category of db.categories) {
     categories[category.id] = {
       promptId: null,
+      promptIds: [],
       customText: '',
       selectedNegatives: [],
       customNegativeText: '',
@@ -73,7 +74,10 @@ export function countConfiguredCategories(
   let count = 0;
   for (const category of db.categories) {
     const sel = state.categories[category.id];
-    const hasPreset = Boolean(sel?.promptId && sel.promptId.trim().length > 0);
+    const hasPreset = Boolean(
+      (sel?.promptId && sel.promptId.trim().length > 0) ||
+      (sel?.promptIds && sel.promptIds.length > 0),
+    );
     const hasCustom = Boolean(sel?.customText && sel.customText.trim().length > 0);
     const hasNegs = Boolean(
       (sel?.selectedNegatives && sel.selectedNegatives.length > 0) ||
@@ -96,12 +100,23 @@ export function randomizeBuilderSelections(
     const index = Math.min(options.length - 1, Math.floor(randomFn() * options.length));
     const chosen = options[index];
     const existing = state.categories[category.id];
-    nextCategories[category.id] = {
-      promptId: chosen ? chosen.id : null,
-      customText: existing?.customText ?? '',
-      selectedNegatives: existing?.selectedNegatives ?? [],
-      customNegativeText: existing?.customNegativeText ?? '',
-    };
+    if (category.selectionMode === 'multiple') {
+      nextCategories[category.id] = {
+        promptId: null,
+        promptIds: chosen ? [chosen.id] : [],
+        customText: existing?.customText ?? '',
+        selectedNegatives: existing?.selectedNegatives ?? [],
+        customNegativeText: existing?.customNegativeText ?? '',
+      };
+    } else {
+      nextCategories[category.id] = {
+        promptId: chosen ? chosen.id : null,
+        promptIds: [],
+        customText: existing?.customText ?? '',
+        selectedNegatives: existing?.selectedNegatives ?? [],
+        customNegativeText: existing?.customNegativeText ?? '',
+      };
+    }
   }
   return {
     ...state,
@@ -114,12 +129,23 @@ export function getPreviewImageUrl(prompt: StylePrompt, db: StyleDatabase = styl
   return `${base}/${prompt.previewFilename}`;
 }
 
-export function getStyleNegativeClauses(preset: StylePrompt | null): string[] {
-  if (!preset?.negativePrompt) return [];
-  return preset.negativePrompt
-    .split(',')
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0);
+export function getStyleNegativeClauses(presets: StylePrompt | StylePrompt[] | null): string[] {
+  if (!presets) return [];
+  const list = Array.isArray(presets) ? presets : [presets];
+  const seen = new Set<string>();
+  const clauses: string[] = [];
+  for (const preset of list) {
+    if (!preset.negativePrompt) continue;
+    for (const raw of preset.negativePrompt.split(',')) {
+      const trimmed = raw.trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      clauses.push(trimmed);
+    }
+  }
+  return clauses;
 }
 
 export function countWords(text: string): number {

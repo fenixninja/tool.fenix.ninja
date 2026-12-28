@@ -192,14 +192,14 @@ describe('detectProviderConfig', () => {
 describe('resolvePreviewJobs', () => {
   const database = loadRealDatabase();
 
-  it('resolves all 70 jobs from styles.json against shared baseSubject with contained 1:1 paths', () => {
+  it('resolves all 80 jobs from styles.json against shared baseSubject with contained 1:1 paths', () => {
     const outDir = createTempDir();
     const resolved = resolvePreviewJobs(database, { cwd: ROOT, outputDir: outDir });
 
     expect(resolved.baseSubject).toBe(normalizeClause(database.previewDefaults.baseSubject));
     expect(resolved.outputDir).toBe(path.resolve(outDir));
-    expect(resolved.totalDatabasePrompts).toBe(70);
-    expect(resolved.jobs).toHaveLength(70);
+    expect(resolved.totalDatabasePrompts).toBe(80);
+    expect(resolved.jobs).toHaveLength(80);
 
     const seenIds = new Set();
     const seenPaths = new Set();
@@ -337,7 +337,7 @@ describe('buildProviderRequest', () => {
 });
 
 describe('runPreviewGeneration', () => {
-  it('completes --dry-run --json against all 70 entries with 0 fetch calls and valid JSON report', async () => {
+  it('completes --dry-run --json against all 80 entries with 0 fetch calls and valid JSON report', async () => {
     const outDir = createTempDir();
     const stdout = createBufferStream();
     const stderr = createBufferStream();
@@ -357,14 +357,14 @@ describe('runPreviewGeneration', () => {
 
     expect(result.exitCode).toBe(0);
     expect(result.mode).toBe('dry-run');
-    expect(result.total).toBe(70);
+    expect(result.total).toBe(80);
     expect(fetchCalls).toBe(0);
     expect(stderr.read()).toBe('');
 
     const parsedReport = JSON.parse(stdout.read());
     expect(parsedReport.mode).toBe('dry-run');
-    expect(parsedReport.total).toBe(70);
-    expect(parsedReport.jobs).toHaveLength(70);
+    expect(parsedReport.total).toBe(80);
+    expect(parsedReport.jobs).toHaveLength(80);
     expect(parsedReport.jobs[0].outputPath).toBe(
       path.join(path.resolve(outDir), `${parsedReport.jobs[0].id}.png`),
     );

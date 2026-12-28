@@ -104,7 +104,7 @@ describe('data/prompt-styles/styles.json & styles.schema.json', () => {
       expect(Number.isInteger(category.itemRange[0]) && category.itemRange[0] >= 1).toBe(true);
       expect(Number.isInteger(category.itemRange[1]) && category.itemRange[1] >= 1).toBe(true);
       expect(category.allowCustomText).toBe(true);
-      expect(category.selectionMode).toBe('single');
+      expect(['single', 'multiple']).toContain(category.selectionMode);
     }
 
     const promptSchema = defs.stylePrompt!;
@@ -139,9 +139,9 @@ describe('data/prompt-styles/styles.json & styles.schema.json', () => {
     }
   });
 
-  it('contains exactly 7 ordered categories with 10 unique prompts each (70 total)', () => {
-    expect(database.categories).toHaveLength(7);
-    expect(database.prompts).toHaveLength(70);
+  it('contains 8 ordered categories with 10 unique prompts each (80 total)', () => {
+    expect(database.categories).toHaveLength(8);
+    expect(database.prompts).toHaveLength(80);
 
     const expectedCategories: Array<{
       id: string;
@@ -155,6 +155,7 @@ describe('data/prompt-styles/styles.json & styles.schema.json', () => {
       { id: 'subject-details', order: 5, itemRange: [35, 42] },
       { id: 'environment-background', order: 6, itemRange: [43, 46] },
       { id: 'quality-output', order: 7, itemRange: [47, 50] },
+      { id: 'portrait-editing', order: 8, itemRange: [51, 60] },
     ];
 
     expect(
@@ -215,7 +216,7 @@ describe('data/prompt-styles/styles.json & styles.schema.json', () => {
     }
 
     const allCovered = Array.from(itemOwners.keys()).sort((a, b) => a - b);
-    expect(allCovered).toEqual(Array.from({ length: 50 }, (_, idx) => idx + 1));
+    expect(allCovered).toEqual(Array.from({ length: 60 }, (_, idx) => idx + 1));
   });
 
   it('ensures all 70 prompts are modular English image-generator-safe clauses with negativePrompt on item 49', () => {
@@ -277,8 +278,8 @@ describe('assemblePrompt (R2 deterministic composition)', () => {
       globalNegativePrompt: 'low quality, extra fingers',
     });
 
-    expect(result.segments).toHaveLength(7);
-    expect(result.segments.map((s) => s.categoryOrder)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(result.segments).toHaveLength(8);
+    expect(result.segments.map((s) => s.categoryOrder)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
 
     const expectedPositiveParts = ['A brass astrolabe on a velvet cloth'];
     for (const category of [...database.categories].sort((a, b) => a.order - b.order)) {
@@ -295,6 +296,29 @@ describe('assemblePrompt (R2 deterministic composition)', () => {
     expect(result.fullPrompt).toBe(
       `${result.positivePrompt}\nNegative prompt: ${result.negativePrompt}`,
     );
+  });
+
+  it('combines multiple non-exclusive presets in portrait-editing category', () => {
+    const result = assemblePrompt(database, {
+      baseSubject: 'Portrait of a 55-year-old architect',
+      categories: {
+        'portrait-editing': {
+          promptIds: [
+            'cat08-01-preserve-exact-facial-features',
+            'cat08-03-soften-deep-wrinkles',
+            'cat08-04-remove-gray-hair',
+          ],
+          customText: 'keep natural warm eye crinkles',
+        },
+      },
+    });
+
+    expect(result.positivePrompt).toContain('strictly preserve the subject');
+    expect(result.positivePrompt).toContain('gently reduce deep forehead and under-eye wrinkles');
+    expect(result.positivePrompt).toContain('remove gray and silver hair strands');
+    expect(result.positivePrompt).toContain('keep natural warm eye crinkles');
+    expect(result.negativePrompt).toContain('altered facial structure');
+    expect(result.negativePrompt).toContain('gray roots');
   });
 
   it('aggregates and deduplicates per-category selectedNegatives, customNegativeText, style negativePrompt, and globalNegativePrompt', () => {
@@ -450,33 +474,33 @@ describe('assemblePrompt (R2 deterministic composition)', () => {
     ).toBeNull();
   });
 
-  it('supports adding an 8th category dynamically sorted by category.order without code changes', () => {
+  it('supports adding an extra category dynamically sorted by category.order without code changes', () => {
     const extendedDb = cloneDatabase(database);
-    const eighthCategory: StyleCategory = {
+    const ninthCategory: StyleCategory = {
       id: 'narrative-genre',
-      order: 8,
+      order: 9,
       name: 'Narrative Genre',
       description: 'Controls story mood and thematic genre cues.',
-      itemRange: [51, 52],
+      itemRange: [61, 62],
       allowCustomText: true,
       selectionMode: 'single',
     };
-    const eighthPrompt: StylePrompt = {
-      id: 'cat08-01-horological-mystery',
+    const ninthPrompt: StylePrompt = {
+      id: 'cat09-01-horological-mystery',
       categoryId: 'narrative-genre',
       order: 1,
       title: 'Horological Mystery Mood',
       aspect: 'Genre mood',
-      coveredItems: [51, 52],
+      coveredItems: [61, 62],
       prompt: 'quiet suspenseful horological mystery atmosphere',
       negativePrompt: 'slapstick, cartoon comedy',
       tags: ['mystery', 'genre'],
-      previewFilename: 'cat08-01-horological-mystery.png',
+      previewFilename: 'cat09-01-horological-mystery.png',
     };
 
-    // Place category 8 at the front of the array to confirm sorting uses category.order, not array index.
-    extendedDb.categories.unshift(eighthCategory);
-    extendedDb.prompts.push(eighthPrompt);
+    // Place category 9 at the front of the array to confirm sorting uses category.order, not array index.
+    extendedDb.categories.unshift(ninthCategory);
+    extendedDb.prompts.push(ninthPrompt);
 
     expect(validateStyleDatabase(extendedDb).valid).toBe(true);
 
@@ -485,14 +509,14 @@ describe('assemblePrompt (R2 deterministic composition)', () => {
       categories: {
         'artistic-style': { promptId: 'cat01-01-oil-impasto' },
         'narrative-genre': {
-          promptId: 'cat08-01-horological-mystery',
+          promptId: 'cat09-01-horological-mystery',
           customText: 'subtle intrigue',
         },
       },
     });
 
-    expect(assembled.segments).toHaveLength(8);
-    expect(assembled.segments[7]?.categoryId).toBe('narrative-genre');
+    expect(assembled.segments).toHaveLength(9);
+    expect(assembled.segments[8]?.categoryId).toBe('narrative-genre');
     expect(
       assembled.positivePrompt.endsWith(
         'quiet suspenseful horological mystery atmosphere, subtle intrigue',

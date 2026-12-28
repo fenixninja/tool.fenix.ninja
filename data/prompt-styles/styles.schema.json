@@ -132,8 +132,8 @@
         },
         "selectionMode": {
           "type": "string",
-          "const": "single",
-          "description": "At most one preset prompt may be selected per category."
+          "enum": ["single", "multiple"],
+          "description": "Whether at most one preset (single) or multiple non-exclusive presets (multiple) may be combined in this category."
         },
         "suggestedNegatives": {
           "type": "array",

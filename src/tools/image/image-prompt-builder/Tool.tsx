@@ -165,7 +165,25 @@ export default function ImagePromptBuilder() {
   );
 
   const activeSelection = activeCategory ? state.categories[activeCategory.id] : undefined;
-  const selectedPreset = activePrompts.find((p) => p.id === activeSelection?.promptId) ?? null;
+  const isMultiSelect = activeCategory?.selectionMode === 'multiple';
+  const selectedPresets = useMemo(() => {
+    if (!activeCategory) return [];
+    if (activeCategory.selectionMode === 'multiple') {
+      const ids = new Set(activeSelection?.promptIds ?? []);
+      return activePrompts.filter((p) => ids.has(p.id));
+    }
+    const single = activePrompts.find((p) => p.id === activeSelection?.promptId);
+    return single ? [single] : [];
+  }, [activeCategory, activePrompts, activeSelection]);
+
+  function isPresetSelected(categoryId: string, promptId: string): boolean {
+    const cat = categories.find((c) => c.id === categoryId);
+    const sel = state.categories[categoryId];
+    if (cat?.selectionMode === 'multiple') {
+      return Boolean(sel?.promptIds?.includes(promptId));
+    }
+    return sel?.promptId === promptId;
+  }
 
   const assembled = useMemo(() => buildAssembledPrompt(state, styleDatabase), [state]);
   const configuredCount = useMemo(() => countConfiguredCategories(state, styleDatabase), [state]);
@@ -187,8 +205,28 @@ export default function ImagePromptBuilder() {
   );
 
   function selectPreset(categoryId: string, promptId: string) {
+    const cat = categories.find((c) => c.id === categoryId);
     setState((prev) => {
-      const current = prev.categories[categoryId] ?? { promptId: null, customText: '' };
+      const current = prev.categories[categoryId] ?? {
+        promptId: null,
+        promptIds: [],
+        customText: '',
+      };
+      if (cat?.selectionMode === 'multiple') {
+        const list = current.promptIds ?? [];
+        const exists = list.includes(promptId);
+        const nextPromptIds = exists ? list.filter((id) => id !== promptId) : [...list, promptId];
+        return {
+          ...prev,
+          categories: {
+            ...prev.categories,
+            [categoryId]: {
+              ...current,
+              promptIds: nextPromptIds,
+            },
+          },
+        };
+      }
       const nextPromptId = current.promptId === promptId ? null : promptId;
       return {
         ...prev,
@@ -221,7 +259,11 @@ export default function ImagePromptBuilder() {
 
   function clearCategoryPreset(categoryId: string) {
     setState((prev) => {
-      const current = prev.categories[categoryId] ?? { promptId: null, customText: '' };
+      const current = prev.categories[categoryId] ?? {
+        promptId: null,
+        promptIds: [],
+        customText: '',
+      };
       return {
         ...prev,
         categories: {
@@ -229,6 +271,7 @@ export default function ImagePromptBuilder() {
           [categoryId]: {
             ...current,
             promptId: null,
+            promptIds: [],
           },
         },
       };
@@ -370,8 +413,14 @@ export default function ImagePromptBuilder() {
           >
             {categories.map((cat) => {
               const sel = state.categories[cat.id];
-              const isSelected = Boolean(sel?.promptId);
+              const isSelected = Boolean(
+                sel?.promptId || (sel?.promptIds && sel.promptIds.length > 0),
+              );
               const hasCustom = Boolean(sel?.customText && sel.customText.trim().length > 0);
+              const hasNegs = Boolean(
+                (sel?.selectedNegatives && sel.selectedNegatives.length > 0) ||
+                (sel?.customNegativeText && sel.customNegativeText.trim().length > 0),
+              );
               const isActive = activeCategory?.id === cat.id;
 
               return (
@@ -390,7 +439,7 @@ export default function ImagePromptBuilder() {
                 >
                   <span className="font-mono text-2xs text-ink-faint">{`${cat.order}.`}</span>
                   <span>{cat.name}</span>
-                  {isSelected || hasCustom ? (
+                  {isSelected || hasCustom || hasNegs ? (
                     <span
                       className="inline-block h-1.5 w-1.5 rounded-full bg-accent"
                       aria-hidden="true"
@@ -412,15 +461,25 @@ export default function ImagePromptBuilder() {
                     <Badge>
                       {s.itemRangeLabel(activeCategory.itemRange[0], activeCategory.itemRange[1])}
                     </Badge>
-                    {selectedPreset ? <Badge tone="info">{s.categoryBadgeSelected}</Badge> : null}
+                    {isMultiSelect ? <Badge tone="info">{s.categoryBadgeMultiMode}</Badge> : null}
+                    {selectedPresets.length > 0 ? (
+                      <Badge tone="info">
+                        {isMultiSelect
+                          ? s.categoryBadgeMultiSelected(selectedPresets.length)
+                          : s.categoryBadgeSelected}
+                      </Badge>
+                    ) : null}
                     {activeSelection?.customText?.trim() ? (
                       <Badge tone="ok">{s.categoryBadgeCustom}</Badge>
                     ) : null}
                   </div>
                   <p className="text-ink-muted text-sm">{activeCategory.description}</p>
+                  {isMultiSelect ? (
+                    <p className="text-xs font-medium text-accent-text">{s.categoryMultiHint}</p>
+                  ) : null}
                 </div>
 
-                {selectedPreset ? (
+                {selectedPresets.length > 0 ? (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -437,7 +496,7 @@ export default function ImagePromptBuilder() {
                   <StylePresetCard
                     key={prompt.id}
                     prompt={prompt}
-                    selected={activeSelection?.promptId === prompt.id}
+                    selected={isPresetSelected(activeCategory.id, prompt.id)}
                     onSelect={(promptId) => selectPreset(activeCategory.id, promptId)}
                     onInspect={(p) => setInspectedPrompt(p)}
                   />
@@ -517,10 +576,10 @@ export default function ImagePromptBuilder() {
                   </div>
                 ) : null}
 
-                {getStyleNegativeClauses(selectedPreset).length > 0 ? (
+                {getStyleNegativeClauses(selectedPresets).length > 0 ? (
                   <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2">
                     <span className="text-xs text-ink-faint">{s.styleNegativeLabel}</span>
-                    {getStyleNegativeClauses(selectedPreset).map((clause) => (
+                    {getStyleNegativeClauses(selectedPresets).map((clause) => (
                       <Badge key={clause} tone="warn">
                         {clause}
                       </Badge>
@@ -550,8 +609,8 @@ export default function ImagePromptBuilder() {
                   {s.prevCategory}
                 </Button>
                 <span className="text-ink-muted font-mono text-xs">
-                  {selectedPreset
-                    ? `${s.selectedPresetLabel}: ${selectedPreset.title}`
+                  {selectedPresets.length > 0
+                    ? `${s.selectedPresetLabel}: ${selectedPresets.map((p) => p.title).join(', ')}`
                     : s.noPresetSelected}
                 </span>
                 <Button
@@ -675,7 +734,7 @@ export default function ImagePromptBuilder() {
               </p>
               <Button
                 variant={
-                  state.categories[inspectedPrompt.categoryId]?.promptId === inspectedPrompt.id
+                  isPresetSelected(inspectedPrompt.categoryId, inspectedPrompt.id)
                     ? 'secondary'
                     : 'primary'
                 }
@@ -685,7 +744,7 @@ export default function ImagePromptBuilder() {
                   setInspectedPrompt(null);
                 }}
               >
-                {state.categories[inspectedPrompt.categoryId]?.promptId === inspectedPrompt.id
+                {isPresetSelected(inspectedPrompt.categoryId, inspectedPrompt.id)
                   ? s.selectedPresetFromModal
                   : s.selectPresetFromModal}
               </Button>

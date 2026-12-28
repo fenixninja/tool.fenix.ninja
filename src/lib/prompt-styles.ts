@@ -17,7 +17,7 @@ export interface StyleCategory {
   description: string;
   itemRange: [number, number];
   allowCustomText: boolean;
-  selectionMode: 'single';
+  selectionMode: 'single' | 'multiple';
   suggestedNegatives?: string[];
 }
 
@@ -45,6 +45,7 @@ export interface StyleDatabase {
 
 export interface CategorySelection {
   promptId?: string | null;
+  promptIds?: string[] | null;
   customText?: string | null;
   selectedNegatives?: string[] | null;
   customNegativeText?: string | null;
@@ -70,6 +71,7 @@ export interface PromptSegment {
   categoryId: string;
   categoryOrder: number;
   promptId: string | null;
+  promptIds?: string[];
   promptText: string | null;
   customText: string | null;
   combinedText: string | null;
@@ -296,11 +298,11 @@ export function validateStyleDatabase(database: unknown): ValidationResult {
         );
       }
 
-      if (entry.selectionMode !== 'single') {
+      if (entry.selectionMode !== 'single' && entry.selectionMode !== 'multiple') {
         push(
           'INVALID_CATEGORY',
           code`${basePath}.selectionMode`,
-          code`Category selectionMode must be "single".`,
+          code`Category selectionMode must be "single" or "multiple".`,
         );
       }
 
@@ -585,15 +587,23 @@ export function assemblePrompt(
       if (!categoryById.has(categoryId)) {
         throw new Error(`Unknown category id "${categoryId}" in prompt selection.`);
       }
+      const idsToCheck: string[] = [];
       const trimmedPromptId = selection?.promptId?.trim() ?? '';
-      if (trimmedPromptId.length > 0) {
-        const promptEntry = promptById.get(trimmedPromptId);
+      if (trimmedPromptId.length > 0) idsToCheck.push(trimmedPromptId);
+      if (Array.isArray(selection?.promptIds)) {
+        for (const id of selection.promptIds) {
+          const trimmed = id?.trim() ?? '';
+          if (trimmed.length > 0) idsToCheck.push(trimmed);
+        }
+      }
+      for (const id of idsToCheck) {
+        const promptEntry = promptById.get(id);
         if (!promptEntry) {
-          throw new Error(`Unknown prompt id "${trimmedPromptId}" for category "${categoryId}".`);
+          throw new Error(`Unknown prompt id "${id}" for category "${categoryId}".`);
         }
         if (promptEntry.categoryId !== categoryId) {
           throw new Error(
-            `Prompt "${trimmedPromptId}" belongs to category "${promptEntry.categoryId}", not "${categoryId}".`,
+            `Prompt "${id}" belongs to category "${promptEntry.categoryId}", not "${categoryId}".`,
           );
         }
       }
@@ -615,13 +625,32 @@ export function assemblePrompt(
     const selection = Object.hasOwn(input.categories, category.id)
       ? input.categories[category.id]
       : undefined;
-    const trimmedPromptId = selection?.promptId?.trim() ?? '';
-    const candidate = trimmedPromptId.length > 0 ? promptById.get(trimmedPromptId) : undefined;
-    const promptEntry = candidate && candidate.categoryId === category.id ? candidate : undefined;
+    const resolvedEntries: StylePrompt[] = [];
+    const seenIds = new Set<string>();
+    const rawIds: string[] = [];
+    if (category.selectionMode === 'multiple' && Array.isArray(selection?.promptIds)) {
+      rawIds.push(...selection.promptIds);
+    }
+    if (selection?.promptId) {
+      rawIds.push(selection.promptId);
+    }
 
-    const promptId = promptEntry ? promptEntry.id : null;
-    const normalizedPromptText = promptEntry ? normalizeClause(promptEntry.prompt) : '';
-    const promptText = normalizedPromptText.length > 0 ? normalizedPromptText : null;
+    for (const rawId of rawIds) {
+      const trimmed = rawId?.trim() ?? '';
+      if (trimmed.length === 0 || seenIds.has(trimmed)) continue;
+      const candidate = promptById.get(trimmed);
+      if (candidate && candidate.categoryId === category.id) {
+        seenIds.add(trimmed);
+        resolvedEntries.push(candidate);
+        if (category.selectionMode === 'single') break;
+      }
+    }
+
+    const promptId = resolvedEntries[0]?.id ?? null;
+    const normalizedPromptParts = resolvedEntries
+      .map((entry) => normalizeClause(entry.prompt))
+      .filter((text) => text.length > 0);
+    const promptText = normalizedPromptParts.length > 0 ? normalizedPromptParts.join(', ') : null;
 
     const normalizedCustomText = normalizeClause(selection?.customText);
     const customText = normalizedCustomText.length > 0 ? normalizedCustomText : null;
@@ -634,9 +663,11 @@ export function assemblePrompt(
     }
 
     const negativeParts: string[] = [];
-    const normalizedPromptNegative = promptEntry ? normalizeClause(promptEntry.negativePrompt) : '';
-    if (normalizedPromptNegative.length > 0) {
-      negativeParts.push(normalizedPromptNegative);
+    for (const entry of resolvedEntries) {
+      const normalizedPromptNegative = normalizeClause(entry.negativePrompt);
+      if (normalizedPromptNegative.length > 0) {
+        negativeParts.push(normalizedPromptNegative);
+      }
     }
     if (Array.isArray(selection?.selectedNegatives)) {
       for (const neg of selection.selectedNegatives) {
@@ -655,7 +686,7 @@ export function assemblePrompt(
       negativeSources.push(negativeText);
     }
 
-    segments.push({
+    const segment: PromptSegment = {
       categoryId: category.id,
       categoryOrder: category.order,
       promptId,
@@ -663,7 +694,11 @@ export function assemblePrompt(
       customText,
       combinedText,
       negativeText,
-    });
+    };
+    if (category.selectionMode === 'multiple') {
+      segment.promptIds = resolvedEntries.map((entry) => entry.id);
+    }
+    segments.push(segment);
   }
 
   const normalizedGlobalNegative = normalizeClause(input.globalNegativePrompt);

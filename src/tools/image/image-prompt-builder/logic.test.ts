@@ -12,10 +12,10 @@ import {
 } from './logic';
 
 describe('image-prompt-builder logic', () => {
-  it('loads 7 ordered categories and 10 prompts per category', () => {
+  it('loads 8 ordered categories and 10 prompts per category', () => {
     const categories = getSortedCategories(styleDatabase);
-    expect(categories).toHaveLength(7);
-    expect(categories.map((c) => c.order)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(categories).toHaveLength(8);
+    expect(categories.map((c) => c.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
 
     for (const category of categories) {
       const prompts = getPromptsForCategory(category.id, styleDatabase);
@@ -63,9 +63,10 @@ describe('image-prompt-builder logic', () => {
     state.categories['color-tone'] = { promptId: null, customText: 'muted sage green' };
 
     const randomized = randomizeBuilderSelections(state, styleDatabase, () => 0.5);
-    expect(countConfiguredCategories(randomized, styleDatabase)).toBe(7);
+    expect(countConfiguredCategories(randomized, styleDatabase)).toBe(8);
     expect(randomized.categories['color-tone']?.customText).toBe('muted sage green');
     expect(randomized.categories['color-tone']?.promptId).toBeTruthy();
+    expect(randomized.categories['portrait-editing']?.promptIds?.length).toBe(1);
   });
 
   it('builds valid preview image URLs and counts words', () => {
