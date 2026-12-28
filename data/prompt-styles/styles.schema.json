@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openjellykit.com/schemas/prompt-styles/1.0.0/styles.schema.json",
+  "title": "Modular Image Prompt Styles Database",
+  "description": "Schema for an expandable, category-ordered modular style-control prompt database supporting per-category single preset selection and optional per-category custom user text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "databaseVersion", "previewDefaults", "categories", "prompts"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+      "description": "Semantic version of the database schema contract."
+    },
+    "databaseVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+      "description": "Semantic version of the curated prompt database content."
+    },
+    "previewDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["baseSubject", "outputDir", "publicBasePath", "imageExtension"],
+      "properties": {
+        "baseSubject": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Shared neutral subject/scene combined with each style prompt when generating comparison previews."
+        },
+        "outputDir": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\s].*$",
+          "description": "Workspace-relative directory where preview images are written."
+        },
+        "publicBasePath": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^/[a-z0-9/_-]+$",
+          "description": "Public URL base path serving generated preview images."
+        },
+        "imageExtension": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+$",
+          "description": "Default file extension for preview images (without leading dot)."
+        }
+      }
+    },
+    "categories": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Ordered list of prompt categories. New categories may be appended with sequential order values.",
+      "items": {
+        "$ref": "#/$defs/styleCategory"
+      }
+    },
+    "prompts": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Modular style-control prompt entries belonging to categories.",
+      "items": {
+        "$ref": "#/$defs/stylePrompt"
+      }
+    }
+  },
+  "$defs": {
+    "kebabId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "nonEmptyText": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "styleCategory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "order",
+        "name",
+        "description",
+        "itemRange",
+        "allowCustomText",
+        "selectionMode"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/kebabId",
+          "description": "Unique kebab-case category identifier."
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Unique positive integer defining deterministic assembly order."
+        },
+        "name": {
+          "$ref": "#/$defs/nonEmptyText",
+          "description": "Human-readable category label in English."
+        },
+        "description": {
+          "$ref": "#/$defs/nonEmptyText",
+          "description": "Concise explanation of the stylistic dimension governed by this category."
+        },
+        "itemRange": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2,
+          "items": false,
+          "description": "Inclusive [minItem, maxItem] checklist item range covered by this category."
+        },
+        "allowCustomText": {
+          "type": "boolean",
+          "const": true,
+          "description": "Enables optional free-form user customText within this category."
+        },
+        "selectionMode": {
+          "type": "string",
+          "const": "single",
+          "description": "At most one preset prompt may be selected per category."
+        }
+      }
+    },
+    "stylePrompt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "categoryId",
+        "order",
+        "title",
+        "aspect",
+        "coveredItems",
+        "prompt",
+        "tags",
+        "previewFilename"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/kebabId",
+          "description": "Globally unique kebab-case prompt identifier."
+        },
+        "categoryId": {
+          "$ref": "#/$defs/kebabId",
+          "description": "Identifier of the owning category in categories[]."
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Unique positive integer order within the owning category."
+        },
+        "title": {
+          "$ref": "#/$defs/nonEmptyText",
+          "description": "Short human-readable prompt title unique within its category."
+        },
+        "aspect": {
+          "$ref": "#/$defs/nonEmptyText",
+          "description": "Specific stylistic subtopic controlled by this prompt."
+        },
+        "coveredItems": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "Checklist item numbers within the parent category itemRange covered by this prompt."
+        },
+        "prompt": {
+          "$ref": "#/$defs/nonEmptyText",
+          "description": "Modular, image-generator-safe positive style-control clause in English."
+        },
+        "negativePrompt": {
+          "$ref": "#/$defs/nonEmptyText",
+          "description": "Optional avoidance clause appended to the assembled Negative prompt block."
+        },
+        "tags": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/kebabId"
+          },
+          "description": "Lowercase kebab-case tags for search and filtering."
+        },
+        "previewFilename": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*\\.[a-z0-9]+$",
+          "description": "Safe relative preview image filename matching <id>.<imageExtension>."
+        }
+      }
+    }
+  }
+}
