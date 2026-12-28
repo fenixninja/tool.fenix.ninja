@@ -22,6 +22,16 @@ export const s = defineStrings('image/image-prompt-builder', {
   customTextLabel: 'Additional custom text for this category (optional)',
   customTextPlaceholder:
     'Add extra details, materials, mood, or specific instructions for this category...',
+  negativeHelpersTitle: 'Negative prompt examples for this category',
+  negativeHelpersHint:
+    'Click examples to exclude common artifacts, or add your own negative terms.',
+  addAllNegatives: 'Add all',
+  clearNegatives: 'Clear',
+  styleNegativeLabel: 'Auto-included from selected style:',
+  customNegativeLabel: 'Custom negative terms for this category (optional)',
+  customNegativePlaceholder: 'e.g. glossy skin, cropped hands, harsh flash...',
+  copyNegative: 'Copy negative',
+  categoryBadgeNegatives: (count: number) => `${count} neg`,
   previewUnavailable: 'Preview pending',
   selectedPresetLabel: 'Selected preset',
   noPresetSelected: 'No preset selected in this category',

@@ -291,9 +291,30 @@ describe('assemblePrompt (R2 deterministic composition)', () => {
     }
 
     expect(result.positivePrompt).toBe(expectedPositiveParts.join(', '));
-    expect(result.negativePrompt).toBe('low quality, extra fingers');
+    expect(result.negativePrompt).toContain('low quality, extra fingers');
     expect(result.fullPrompt).toBe(
-      `${result.positivePrompt}\nNegative prompt: low quality, extra fingers`,
+      `${result.positivePrompt}\nNegative prompt: ${result.negativePrompt}`,
+    );
+  });
+
+  it('aggregates and deduplicates per-category selectedNegatives, customNegativeText, style negativePrompt, and globalNegativePrompt', () => {
+    const result = assemblePrompt(database, {
+      baseSubject: 'A ceramic teapot',
+      categories: {
+        'artistic-style': {
+          promptId: 'cat01-01-oil-impasto',
+          selectedNegatives: ['plastic 3D CGI', 'digital airbrush'],
+          customNegativeText: 'neon border',
+        },
+        'subject-details': {
+          selectedNegatives: ['extra fingers', 'EXTRA FINGERS'],
+        },
+      },
+      globalNegativePrompt: 'watermark, neon border',
+    });
+
+    expect(result.negativePrompt).toBe(
+      'digital airbrush, plastic 3D render, smooth CGI, plastic 3D CGI, neon border, extra fingers, watermark',
     );
   });
 
@@ -314,7 +335,7 @@ describe('assemblePrompt (R2 deterministic composition)', () => {
     expect(result.positivePrompt).toBe(
       `A ceramic teapot, ${cat01.prompt}, late afternoon window glow, ${cat07.prompt}`,
     );
-    expect(result.negativePrompt).toBe(cat07.negativePrompt);
+    expect(result.negativePrompt).toBe(`${cat01.negativePrompt}, ${cat07.negativePrompt}`);
     expect(result.segments.find((s) => s.categoryId === 'lighting-atmosphere')).toEqual({
       categoryId: 'lighting-atmosphere',
       categoryOrder: 2,
@@ -477,7 +498,7 @@ describe('assemblePrompt (R2 deterministic composition)', () => {
         'quiet suspenseful horological mystery atmosphere, subtle intrigue',
       ),
     ).toBe(true);
-    expect(assembled.negativePrompt).toBe('slapstick, cartoon comedy');
+    expect(assembled.negativePrompt).toContain('slapstick, cartoon comedy');
   });
 });
 

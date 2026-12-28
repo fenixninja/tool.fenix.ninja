@@ -16,7 +16,17 @@
       "description": "Controls the overarching visual medium, artistic movement, rendering pipeline, photographic format, stroke texture, and predominant material feel.",
       "itemRange": [1, 10],
       "allowCustomText": true,
-      "selectionMode": "single"
+      "selectionMode": "single",
+      "suggestedNegatives": [
+        "plastic 3D CGI",
+        "glossy airbrush smoothness",
+        "muddy brushwork",
+        "cheap clipart vector",
+        "oversharpened digital halo",
+        "inconsistent style mixing",
+        "synthetic AI sheen",
+        "flat lifeless shading"
+      ]
     },
     {
       "id": "lighting-atmosphere",
@@ -25,7 +35,17 @@
       "description": "Governs light sources, studio setups, directionality, shadow density, atmospheric particles, weather, time of day, and color temperature.",
       "itemRange": [11, 18],
       "allowCustomText": true,
-      "selectionMode": "single"
+      "selectionMode": "single",
+      "suggestedNegatives": [
+        "harsh direct flash glare",
+        "flat even lighting",
+        "washed-out blown highlights",
+        "crushed muddy shadows",
+        "sickly green fluorescent cast",
+        "artificial lens flare clutter",
+        "inconsistent shadow direction",
+        "overexposed hot spots"
+      ]
     },
     {
       "id": "color-tone",
@@ -34,7 +54,17 @@
       "description": "Defines palette harmony, chromatic saturation, tonal contrast, dominant and accent hues, filmic color grading, and surface reflections.",
       "itemRange": [19, 24],
       "allowCustomText": true,
-      "selectionMode": "single"
+      "selectionMode": "single",
+      "suggestedNegatives": [
+        "oversaturated neon",
+        "garish HDR tone mapping",
+        "color banding",
+        "muddy desaturated grays",
+        "unnatural orange skin tint",
+        "clipped color channels",
+        "chalky lifted blacks",
+        "chromatic color noise"
+      ]
     },
     {
       "id": "camera-composition",
@@ -43,7 +73,17 @@
       "description": "Specifies shot framing, camera angle, focal length, depth of field, geometric composition rules, negative space, aspect balance, motion, optics, and perspective.",
       "itemRange": [25, 34],
       "allowCustomText": true,
-      "selectionMode": "single"
+      "selectionMode": "single",
+      "suggestedNegatives": [
+        "fisheye barrel distortion",
+        "tilted crooked horizon",
+        "awkwardly cropped head",
+        "fake Gaussian background blur",
+        "heavy motion smear",
+        "crowded edge tangents",
+        "extreme wide-angle warping",
+        "off-balance framing"
+      ]
     },
     {
       "id": "subject-details",
@@ -52,7 +92,17 @@
       "description": "Shapes subject age, expression, posture, attire, handheld props, hair and facial features, skin and material micro-textures, and subject count.",
       "itemRange": [35, 42],
       "allowCustomText": true,
-      "selectionMode": "single"
+      "selectionMode": "single",
+      "suggestedNegatives": [
+        "extra fingers",
+        "fused or malformed hands",
+        "asymmetrical crossed eyes",
+        "waxy plastic skin smoothing",
+        "duplicate limbs",
+        "uncanny facial symmetry",
+        "stiff mannequin posture",
+        "melted fabric folds"
+      ]
     },
     {
       "id": "environment-background",
@@ -61,7 +111,17 @@
       "description": "Establishes spatial setting, background density and separation, foreground framing layers, and historical or physical condition of the surroundings.",
       "itemRange": [43, 46],
       "allowCustomText": true,
-      "selectionMode": "single"
+      "selectionMode": "single",
+      "suggestedNegatives": [
+        "cluttered messy background",
+        "floating disconnected objects",
+        "warped impossible architecture",
+        "photobombing bystanders",
+        "repetitive cloned textures",
+        "empty sterile void",
+        "distracting background signs",
+        "mismatched horizon scale"
+      ]
     },
     {
       "id": "quality-output",
@@ -70,7 +130,17 @@
       "description": "Refines detail density, archival production finish, artifact and anatomy negative guards, and visual presentation framing.",
       "itemRange": [47, 50],
       "allowCustomText": true,
-      "selectionMode": "single"
+      "selectionMode": "single",
+      "suggestedNegatives": [
+        "watermark",
+        "text overlay",
+        "artist signature",
+        "jpeg compression artifacts",
+        "low-resolution pixelation",
+        "decorative picture frame",
+        "blurry out-of-focus subject",
+        "double exposure ghosting"
+      ]
     }
   ],
   "prompts": [
@@ -83,7 +153,8 @@
       "coveredItems": [1],
       "prompt": "classical oil painting, rich impasto brushwork, layered pigment depth, gallery canvas finish",
       "tags": ["oil-painting", "impasto", "classical", "medium"],
-      "previewFilename": "cat01-01-oil-impasto.png"
+      "previewFilename": "cat01-01-oil-impasto.png",
+      "negativePrompt": "digital airbrush, plastic 3D render, smooth CGI"
     },
     {
       "id": "cat01-02-octane-3d-render",
@@ -94,7 +165,8 @@
       "coveredItems": [2],
       "prompt": "physically based 3D render, global illumination, subsurface scattering, ray-traced studio shaders",
       "tags": ["3d-render", "pbr", "ray-tracing", "cgi"],
-      "previewFilename": "cat01-02-octane-3d-render.png"
+      "previewFilename": "cat01-02-octane-3d-render.png",
+      "negativePrompt": "flat 2D sketch, watercolor bleed, rough paper grain"
     },
     {
       "id": "cat01-03-retro-70s-editorial",
@@ -127,7 +199,8 @@
       "coveredItems": [5],
       "prompt": "shot on 120 medium-format analog film, fine organic silver halide grain, subtle halation",
       "tags": ["analog-film", "medium-format", "film-grain", "camera"],
-      "previewFilename": "cat01-05-medium-format-film.png"
+      "previewFilename": "cat01-05-medium-format-film.png",
+      "negativePrompt": "clean digital HDR, synthetic sharpening, plastic skin"
     },
     {
       "id": "cat01-06-stylized-cel-illustration",
@@ -138,7 +211,8 @@
       "coveredItems": [6],
       "prompt": "semi-stylized ink and cel-shaded illustration, expressive graphic linework, simplified tonal planes",
       "tags": ["stylized", "illustration", "cel-shading", "linework"],
-      "previewFilename": "cat01-06-stylized-cel-illustration.png"
+      "previewFilename": "cat01-06-stylized-cel-illustration.png",
+      "negativePrompt": "photorealistic pores, muddy airbrush gradients"
     },
     {
       "id": "cat01-07-charcoal-crosshatch",
@@ -149,7 +223,8 @@
       "coveredItems": [7],
       "prompt": "dry charcoal and graphite crosshatching strokes, visible tooth of cold-press rag paper",
       "tags": ["charcoal", "crosshatching", "paper-texture", "strokes"],
-      "previewFilename": "cat01-07-charcoal-crosshatch.png"
+      "previewFilename": "cat01-07-charcoal-crosshatch.png",
+      "negativePrompt": "vivid neon color, glossy 3D shading"
     },
     {
       "id": "cat01-08-swiss-modernist-graphic",
@@ -160,7 +235,8 @@
       "coveredItems": [8],
       "prompt": "Swiss modernist graphic design aesthetic, crisp geometric shapes, flat screenprinted ink edges",
       "tags": ["graphic-design", "swiss-style", "modernist", "screenprint"],
-      "previewFilename": "cat01-08-swiss-modernist-graphic.png"
+      "previewFilename": "cat01-08-swiss-modernist-graphic.png",
+      "negativePrompt": "photorealistic texture, soft painterly gradients"
     },
     {
       "id": "cat01-09-french-new-wave-cinema",
@@ -237,7 +313,8 @@
       "coveredItems": [15],
       "prompt": "deep velvety shadows with crisp penumbra edges, dramatic chiaroscuro light-to-shadow falloff",
       "tags": ["shadows", "chiaroscuro", "falloff", "dramatic"],
-      "previewFilename": "cat02-05-deep-chiaroscuro-shadows.png"
+      "previewFilename": "cat02-05-deep-chiaroscuro-shadows.png",
+      "negativePrompt": "flat shadowless fill, washed-out gray blacks"
     },
     {
       "id": "cat02-06-volumetric-dust-haze",
@@ -281,7 +358,8 @@
       "coveredItems": [14, 15],
       "prompt": "bright rear rim lighting tracing crisp luminous contours along silhouettes against shaded interiors",
       "tags": ["backlit", "rim-light", "silhouette", "separation"],
-      "previewFilename": "cat02-09-backlit-rim-halo.png"
+      "previewFilename": "cat02-09-backlit-rim-halo.png",
+      "negativePrompt": "harsh frontal flash, flat silhouette detail"
     },
     {
       "id": "cat02-10-rainy-blue-hour-mist",
@@ -369,7 +447,8 @@
       "coveredItems": [19, 21],
       "prompt": "classic silver gelatin black-and-white monochrome with rich selenium-toned blacks and luminous silver highlights",
       "tags": ["monochrome", "black-and-white", "silver-gelatin", "tonal"],
-      "previewFilename": "cat03-07-silver-gelatin-monochrome.png"
+      "previewFilename": "cat03-07-silver-gelatin-monochrome.png",
+      "negativePrompt": "color tinting, selective color, muddy sepia"
     },
     {
       "id": "cat03-08-muted-pastel-desaturated",
@@ -446,7 +525,8 @@
       "coveredItems": [28],
       "prompt": "razor-sharp plane of focus on the primary subject with creamy shallow depth-of-field background falloff",
       "tags": ["depth-of-field", "shallow-dof", "bokeh", "selective-focus"],
-      "previewFilename": "cat04-04-shallow-dof-creamy-bokeh.png"
+      "previewFilename": "cat04-04-shallow-dof-creamy-bokeh.png",
+      "negativePrompt": "deep flat focus, busy sharp background"
     },
     {
       "id": "cat04-05-rule-of-thirds-diagonal",
@@ -589,7 +669,8 @@
       "coveredItems": [41],
       "prompt": "unretouched natural skin pores, fine hand creases, and tactile weathered surface patina without plastic smoothing",
       "tags": ["skin-texture", "surface-texture", "pores", "unretouched"],
-      "previewFilename": "cat05-07-lifelike-pores-knuckle-texture.png"
+      "previewFilename": "cat05-07-lifelike-pores-knuckle-texture.png",
+      "negativePrompt": "airbrushed beauty filter, waxy plastic skin"
     },
     {
       "id": "cat05-08-solitary-focused-subject",
@@ -644,7 +725,8 @@
       "coveredItems": [43, 44],
       "prompt": "clean minimalist seamless studio backdrop in soft matte plaster, keeping background distraction minimal",
       "tags": ["minimalist", "studio-backdrop", "clean-background", "plaster"],
-      "previewFilename": "cat06-02-minimalist-seamless-studio.png"
+      "previewFilename": "cat06-02-minimalist-seamless-studio.png",
+      "negativePrompt": "cluttered shelves, busy patterned wallpaper"
     },
     {
       "id": "cat06-03-dense-curiosity-cabinet-interior",

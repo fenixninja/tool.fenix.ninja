@@ -34,6 +34,7 @@ import {
   getPreviewImageUrl,
   getPromptsForCategory,
   getSortedCategories,
+  getStyleNegativeClauses,
   randomizeBuilderSelections,
   styleDatabase,
   type PromptBuilderState,
@@ -234,6 +235,57 @@ export default function ImagePromptBuilder() {
     });
   }
 
+  function toggleCategoryNegative(categoryId: string, clause: string) {
+    setState((prev) => {
+      const current = prev.categories[categoryId] ?? { promptId: null, customText: '' };
+      const list = current.selectedNegatives ?? [];
+      const exists = list.includes(clause);
+      const nextList = exists ? list.filter((item) => item !== clause) : [...list, clause];
+      return {
+        ...prev,
+        categories: {
+          ...prev.categories,
+          [categoryId]: {
+            ...current,
+            selectedNegatives: nextList,
+          },
+        },
+      };
+    });
+  }
+
+  function setCategoryNegatives(categoryId: string, nextList: string[]) {
+    setState((prev) => {
+      const current = prev.categories[categoryId] ?? { promptId: null, customText: '' };
+      return {
+        ...prev,
+        categories: {
+          ...prev.categories,
+          [categoryId]: {
+            ...current,
+            selectedNegatives: nextList,
+          },
+        },
+      };
+    });
+  }
+
+  function setCategoryCustomNegative(categoryId: string, customNegativeText: string) {
+    setState((prev) => {
+      const current = prev.categories[categoryId] ?? { promptId: null, customText: '' };
+      return {
+        ...prev,
+        categories: {
+          ...prev.categories,
+          [categoryId]: {
+            ...current,
+            customNegativeText,
+          },
+        },
+      };
+    });
+  }
+
   const hasAnyPromptContent = assembled.fullPrompt.trim().length > 0;
   const wordCount = countWords(assembled.fullPrompt);
 
@@ -402,6 +454,88 @@ export default function ImagePromptBuilder() {
                 />
               </div>
 
+              <div className="flex flex-col gap-3 rounded-lg border border-line bg-sunken/40 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-medium text-ink">{s.negativeHelpersTitle}</p>
+                    <p className="text-xs text-ink-faint">{s.negativeHelpersHint}</p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {activeCategory.suggestedNegatives &&
+                    activeCategory.suggestedNegatives.length > 0 ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          setCategoryNegatives(
+                            activeCategory.id,
+                            activeCategory.suggestedNegatives ?? [],
+                          )
+                        }
+                      >
+                        {s.addAllNegatives}
+                      </Button>
+                    ) : null}
+                    {(activeSelection?.selectedNegatives?.length ?? 0) > 0 ||
+                    Boolean(activeSelection?.customNegativeText?.trim()) ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setCategoryNegatives(activeCategory.id, []);
+                          setCategoryCustomNegative(activeCategory.id, '');
+                        }}
+                      >
+                        {s.clearNegatives}
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+
+                {activeCategory.suggestedNegatives &&
+                activeCategory.suggestedNegatives.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeCategory.suggestedNegatives.map((neg) => {
+                      const active = activeSelection?.selectedNegatives?.includes(neg) ?? false;
+                      return (
+                        <button
+                          key={neg}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => toggleCategoryNegative(activeCategory.id, neg)}
+                          className={cx(
+                            'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-xs transition-colors',
+                            active
+                              ? 'border-danger/50 bg-danger-soft text-ink'
+                              : 'text-ink-muted border-line bg-surface hover:border-ink-faint/50 hover:text-ink',
+                          )}
+                        >
+                          <span>{active ? `− ${neg}` : `+ ${neg}`}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+
+                {getStyleNegativeClauses(selectedPreset).length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2">
+                    <span className="text-xs text-ink-faint">{s.styleNegativeLabel}</span>
+                    {getStyleNegativeClauses(selectedPreset).map((clause) => (
+                      <Badge key={clause} tone="warn">
+                        {clause}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : null}
+
+                <TextInput
+                  label={s.customNegativeLabel}
+                  value={activeSelection?.customNegativeText ?? ''}
+                  onChange={(val) => setCategoryCustomNegative(activeCategory.id, val)}
+                  placeholder={s.customNegativePlaceholder}
+                />
+              </div>
+
               <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
                 <Button
                   variant="secondary"
@@ -446,6 +580,11 @@ export default function ImagePromptBuilder() {
               text={assembled.positivePrompt}
               label={s.copyPositive}
               disabled={!assembled.positivePrompt}
+            />
+            <CopyButton
+              text={assembled.negativePrompt}
+              label={s.copyNegative}
+              disabled={!assembled.negativePrompt}
             />
             <CopyButton
               text={assembled.fullPrompt}

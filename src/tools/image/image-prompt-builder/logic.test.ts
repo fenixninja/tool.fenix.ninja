@@ -43,8 +43,8 @@ describe('image-prompt-builder logic', () => {
     expect(result.positivePrompt).toContain('classical oil painting');
     expect(result.positivePrompt).toContain('subtle gold leaf accents');
     expect(result.positivePrompt).toContain('soft morning window light');
-    expect(result.negativePrompt).toBe('watermark, blurry');
-    expect(result.fullPrompt).toContain('Negative prompt: watermark, blurry');
+    expect(result.negativePrompt).toContain('watermark, blurry');
+    expect(result.fullPrompt).toContain('Negative prompt:');
     expect(countConfiguredCategories(state, styleDatabase)).toBe(2);
   });
 

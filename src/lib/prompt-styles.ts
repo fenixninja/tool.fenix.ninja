@@ -18,6 +18,7 @@ export interface StyleCategory {
   itemRange: [number, number];
   allowCustomText: boolean;
   selectionMode: 'single';
+  suggestedNegatives?: string[];
 }
 
 export interface StylePrompt {
@@ -45,6 +46,8 @@ export interface StyleDatabase {
 export interface CategorySelection {
   promptId?: string | null;
   customText?: string | null;
+  selectedNegatives?: string[] | null;
+  customNegativeText?: string | null;
 }
 
 export interface PromptCompositionInput {
@@ -630,8 +633,24 @@ export function assemblePrompt(
       positiveParts.push(combinedText);
     }
 
-    const normalizedNegativeText = promptEntry ? normalizeClause(promptEntry.negativePrompt) : '';
-    const negativeText = normalizedNegativeText.length > 0 ? normalizedNegativeText : null;
+    const negativeParts: string[] = [];
+    const normalizedPromptNegative = promptEntry ? normalizeClause(promptEntry.negativePrompt) : '';
+    if (normalizedPromptNegative.length > 0) {
+      negativeParts.push(normalizedPromptNegative);
+    }
+    if (Array.isArray(selection?.selectedNegatives)) {
+      for (const neg of selection.selectedNegatives) {
+        const normalizedNeg = normalizeClause(neg);
+        if (normalizedNeg.length > 0) {
+          negativeParts.push(normalizedNeg);
+        }
+      }
+    }
+    const normalizedCustomNegative = normalizeClause(selection?.customNegativeText);
+    if (normalizedCustomNegative.length > 0) {
+      negativeParts.push(normalizedCustomNegative);
+    }
+    const negativeText = negativeParts.length > 0 ? negativeParts.join(', ') : null;
     if (negativeText !== null) {
       negativeSources.push(negativeText);
     }

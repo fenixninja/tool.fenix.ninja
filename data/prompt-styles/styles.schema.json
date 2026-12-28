@@ -134,6 +134,15 @@
           "type": "string",
           "const": "single",
           "description": "At most one preset prompt may be selected per category."
+        },
+        "suggestedNegatives": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/nonEmptyText"
+          },
+          "description": "Curated negative prompt clauses commonly used to avoid artifacts in this category."
         }
       }
     },
