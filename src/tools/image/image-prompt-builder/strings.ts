@@ -40,6 +40,10 @@ export const s = defineStrings('image/image-prompt-builder', {
   prevCategory: 'Previous category',
   nextCategory: 'Next category',
   itemRangeLabel: (start: number, end: number) => `Items ${start}–${end}`,
+  zoomPreview: (title: string) => `Enlarge preview for ${title}`,
+  closePreview: 'Close preview',
+  selectPresetFromModal: 'Select this style',
+  selectedPresetFromModal: 'Selected',
   promptFilename: 'image-prompt.txt',
   jsonFilename: 'image-prompt-config.json',
 });

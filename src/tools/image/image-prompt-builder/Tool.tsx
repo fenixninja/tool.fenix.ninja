@@ -1,7 +1,15 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, RotateCcw, Shuffle, Sparkles, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  RotateCcw,
+  Shuffle,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Badge,
   Button,
@@ -36,21 +44,20 @@ function StylePresetCard({
   prompt,
   selected,
   onSelect,
+  onInspect,
 }: {
   prompt: StylePrompt;
   selected: boolean;
   onSelect: (promptId: string) => void;
+  onInspect: (prompt: StylePrompt) => void;
 }) {
   const [imageMissing, setImageMissing] = useState(false);
   const imageUrl = getPreviewImageUrl(prompt);
 
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(prompt.id)}
-      aria-pressed={selected}
+    <div
       className={cx(
-        'group flex flex-col overflow-hidden rounded-lg border text-left transition-colors',
+        'group relative flex flex-col overflow-hidden rounded-lg border text-left transition-colors',
         selected
           ? 'border-accent bg-accent/8 ring-1 ring-accent'
           : 'border-line bg-surface hover:border-ink-faint/50 hover:bg-sunken/40',
@@ -58,15 +65,39 @@ function StylePresetCard({
     >
       <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-line bg-sunken/70">
         {!imageMissing ? (
-          <img
-            src={imageUrl}
-            alt={prompt.title}
-            loading="lazy"
-            onError={() => setImageMissing(true)}
-            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-          />
+          <>
+            <button
+              type="button"
+              onClick={() => onSelect(prompt.id)}
+              aria-pressed={selected}
+              aria-label={prompt.title}
+              className="block h-full w-full cursor-pointer"
+            >
+              <img
+                src={imageUrl}
+                alt={prompt.title}
+                loading="lazy"
+                onError={() => setImageMissing(true)}
+                className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => onInspect(prompt)}
+              aria-label={s.zoomPreview(prompt.title)}
+              title={s.zoomPreview(prompt.title)}
+              className="absolute top-2 left-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-line bg-surface/85 text-ink shadow-lift backdrop-blur-sm transition-colors hover:bg-surface"
+            >
+              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </>
         ) : (
-          <div className="flex h-full w-full flex-col justify-between p-3">
+          <button
+            type="button"
+            onClick={() => onSelect(prompt.id)}
+            aria-pressed={selected}
+            className="flex h-full w-full cursor-pointer flex-col justify-between p-3 text-left"
+          >
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-2xs tracking-wider text-ink-faint uppercase">
                 {prompt.aspect}
@@ -74,16 +105,21 @@ function StylePresetCard({
               <Badge>{s.previewUnavailable}</Badge>
             </div>
             <p className="text-ink-muted line-clamp-3 font-mono text-xs">{prompt.prompt}</p>
-          </div>
+          </button>
         )}
         {selected ? (
-          <span className="text-accent-ink absolute top-2 right-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-accent shadow-lift">
+          <span className="text-accent-ink pointer-events-none absolute top-2 right-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-accent shadow-lift">
             <DrawnCheck />
           </span>
         ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
+      <button
+        type="button"
+        onClick={() => onSelect(prompt.id)}
+        aria-pressed={selected}
+        className="flex flex-1 cursor-pointer flex-col gap-1.5 p-3 text-left"
+      >
         <div className="flex items-start justify-between gap-2">
           <span className="text-sm font-medium text-ink">{prompt.title}</span>
           <span className="shrink-0 font-mono text-2xs text-ink-faint tabular">
@@ -92,8 +128,8 @@ function StylePresetCard({
         </div>
         <p className="text-ink-muted text-xs">{prompt.aspect}</p>
         <p className="line-clamp-2 font-mono text-2xs text-ink-faint">{prompt.prompt}</p>
-      </div>
-    </button>
+      </button>
+    </div>
   );
 }
 
@@ -105,6 +141,16 @@ export default function ImagePromptBuilder() {
   const [activeCategoryId, setActiveCategoryId] = useState<string>(
     () => categories[0]?.id ?? 'artistic-style',
   );
+  const [inspectedPrompt, setInspectedPrompt] = useState<StylePrompt | null>(null);
+
+  useEffect(() => {
+    if (!inspectedPrompt) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setInspectedPrompt(null);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [inspectedPrompt]);
 
   const activeIndex = Math.max(
     0,
@@ -341,6 +387,7 @@ export default function ImagePromptBuilder() {
                     prompt={prompt}
                     selected={activeSelection?.promptId === prompt.id}
                     onSelect={(promptId) => selectPreset(activeCategory.id, promptId)}
+                    onInspect={(p) => setInspectedPrompt(p)}
                   />
                 ))}
               </div>
@@ -444,6 +491,69 @@ export default function ImagePromptBuilder() {
           </div>
         )}
       </Pane>
+
+      {inspectedPrompt ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={inspectedPrompt.title}
+          onClick={() => setInspectedPrompt(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-lift"
+          >
+            <header className="flex items-center justify-between gap-3 border-b border-line bg-sunken/60 px-4 py-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <h3 className="truncate text-base font-semibold text-ink">
+                  {inspectedPrompt.title}
+                </h3>
+                <Badge>{inspectedPrompt.aspect}</Badge>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<X aria-hidden="true" />}
+                aria-label={s.closePreview}
+                onClick={() => setInspectedPrompt(null)}
+              >
+                {s.closePreview}
+              </Button>
+            </header>
+
+            <div className="flex items-center justify-center overflow-hidden bg-sunken p-4">
+              <img
+                src={getPreviewImageUrl(inspectedPrompt)}
+                alt={inspectedPrompt.title}
+                className="max-h-[60vh] w-full rounded-lg object-contain"
+              />
+            </div>
+
+            <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
+              <p className="text-ink-muted min-w-0 flex-1 font-mono text-xs">
+                {inspectedPrompt.prompt}
+              </p>
+              <Button
+                variant={
+                  state.categories[inspectedPrompt.categoryId]?.promptId === inspectedPrompt.id
+                    ? 'secondary'
+                    : 'primary'
+                }
+                size="sm"
+                onClick={() => {
+                  selectPreset(inspectedPrompt.categoryId, inspectedPrompt.id);
+                  setInspectedPrompt(null);
+                }}
+              >
+                {state.categories[inspectedPrompt.categoryId]?.promptId === inspectedPrompt.id
+                  ? s.selectedPresetFromModal
+                  : s.selectPresetFromModal}
+              </Button>
+            </footer>
+          </div>
+        </div>
+      ) : null}
     </ToolLayout>
   );
 }
