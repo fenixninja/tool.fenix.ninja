@@ -529,9 +529,18 @@ export function FileConverterShell<F extends Fields = NoFields>(props: FileConve
         </Card>
       ) : null}
 
-      {props.drawPreview && items[0] ? (
-        <ImageCanvasPreview file={items[0].file} options={values} draw={props.drawPreview} />
-      ) : null}
+      {props.drawPreview && items.length > 0
+        ? (() => {
+            const previewItem = items.find((i) => i.file.type.startsWith('image/')) ?? items[0];
+            return previewItem ? (
+              <ImageCanvasPreview
+                file={previewItem.file}
+                options={values}
+                draw={props.drawPreview}
+              />
+            ) : null;
+          })()
+        : null}
 
       {items.length > 0 ? (
         <Suspense fallback={null}>

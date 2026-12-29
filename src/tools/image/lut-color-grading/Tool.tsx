@@ -1,11 +1,25 @@
 'use client';
 
+import { useCallback } from 'react';
 import type { OutputFile } from '@/lib/files';
 import type { WorkerClient } from '@/lib/worker';
 import { FileConverterShell } from '@/shells';
+import type { DrawCanvasPreview } from '@/ui/ImageCanvasPreview';
+import { applyLut, lookLut, type LookName, type Lut } from './logic';
 import type { LutWorkerApi } from './lut.worker';
-import { fields } from './options';
+import { fields, type Options } from './options';
 import { s } from './strings';
+
+const previewLutCache = new Map<LookName, Lut>();
+
+function getPreviewLut(look: LookName): Lut {
+  let lut = previewLutCache.get(look);
+  if (!lut) {
+    lut = lookLut(look);
+    previewLutCache.set(look, lut);
+  }
+  return lut;
+}
 
 let workerClient: WorkerClient<LutWorkerApi> | null = null;
 
@@ -36,11 +50,23 @@ async function describe(file: File) {
 }
 
 export default function LutColorGrading() {
+  const drawPreview = useCallback<DrawCanvasPreview<Options>>(
+    (ctx, bitmap, width, height, options) => {
+      ctx.drawImage(bitmap, 0, 0, width, height);
+      if (options.intensity <= 0) return;
+      const imageData = ctx.getImageData(0, 0, width, height);
+      applyLut(imageData, getPreviewLut(options.look), options.intensity);
+      ctx.putImageData(imageData, 0, 0);
+    },
+    [],
+  );
+
   return (
     <FileConverterShell
       mode="combine"
       fields={fields}
       thumbnails
+      drawPreview={drawPreview}
       actionLabel={s.action}
       zipName="graded-images.zip"
       dropTitle={s.dropFiles}
