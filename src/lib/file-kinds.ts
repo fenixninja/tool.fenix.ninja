@@ -113,6 +113,10 @@ export const FILE_KINDS: readonly FileKind[] = [
     aliases: ['text/x-markdown'],
     ...text,
   }),
+  kind('application/x-tex', 'text', s.latexDocument, ['tex', 'ltx'], {
+    aliases: ['text/x-tex'],
+    ...text,
+  }),
 
   kind('text/html', 'code', 'HTML', ['html', 'htm'], text),
   kind('text/css', 'code', 'CSS', ['css'], text),

@@ -44,6 +44,9 @@ const MIME = {
   '.pfb': 'application/octet-stream',
   '.bcmap': 'application/octet-stream',
   '.icc': 'application/vnd.iccprofile',
+  '.data': 'application/octet-stream',
+  '.cnf': 'text/plain; charset=utf-8',
+  '.tex': 'application/x-tex; charset=utf-8',
 };
 
 /** vercel.json header rules, with each `source` compiled to a RegExp. */

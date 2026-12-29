@@ -34,6 +34,7 @@ export const s = defineStrings('lib/file-kinds', {
   oggVideo: 'Ogg video',
   plainText: 'Plain text',
   markdown: 'Markdown',
+  latexDocument: 'LaTeX document',
   javascript: 'JavaScript',
   typescript: 'TypeScript',
   python: 'Python',

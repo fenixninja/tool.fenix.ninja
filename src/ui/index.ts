@@ -66,6 +66,8 @@ export type { NextTool, ResultBarProps, ResultBarStatus, SaveAlternative } from 
 export { Readout } from './Readout';
 export { ReadoutStatus } from './ReadoutStatus';
 export { SafeHtml } from './SafeHtml';
+export { SandboxFrame } from './SandboxFrame';
+export type { SandboxFrameProps, SandboxMessage } from './SandboxFrame';
 export { toast } from './toast';
 
 export {

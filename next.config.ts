@@ -14,7 +14,7 @@ type HeaderRule = { source: string; headers: { key: string; value: string }[] };
  * Dev needs two relaxations that production must not have: `unsafe-eval` for
  * the React refresh runtime and a websocket connection for hot reloading.
  */
-function devHeaders(): HeaderRule[] {
+export function devHeaders(): HeaderRule[] {
   const vercel = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')) as {
     headers: HeaderRule[];
   };

@@ -7,6 +7,44 @@ import { motionAllowed, notePageMove, PAGE_MOVE, TITLE_MOVE } from '@/lib/motion
 const PAGE_MOVES = [PAGE_MOVE];
 const TITLE_MOVES = [PAGE_MOVE, TITLE_MOVE];
 
+/**
+ * Routes with `flags.network` require a full document navigation so the browser
+ * receives their scoped Content-Security-Policy header (`connect-src`).
+ */
+const NETWORK_ROUTES = ['/code/http-client/'] as const;
+
+function resolveHrefString(href: ComponentProps<typeof NextLink>['href']): string {
+  if (typeof href === 'string') return href;
+  const pathname = href.pathname ?? '';
+  const query = href.query;
+  let search = '';
+  if (typeof query === 'string') {
+    search = query.startsWith('?') ? query : `?${query}`;
+  } else if (query && typeof query === 'object') {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(query)) {
+      if (v === undefined || v === null) continue;
+      if (Array.isArray(v)) {
+        for (const item of v) params.append(k, String(item));
+      } else {
+        params.set(k, String(v));
+      }
+    }
+    const qs = params.toString();
+    if (qs) search = `?${qs}`;
+  }
+  const hash = href.hash ? (href.hash.startsWith('#') ? href.hash : `#${href.hash}`) : '';
+  return `${pathname}${search}${hash}`;
+}
+
+function isNetworkRoute(href: ComponentProps<typeof NextLink>['href']): boolean {
+  const raw = typeof href === 'string' ? href : href.pathname;
+  if (!raw) return false;
+  const pathname = raw.split(/[?#]/, 1)[0] ?? '';
+  const normalized = pathname.endsWith('/') ? pathname : `${pathname}/`;
+  return (NETWORK_ROUTES as readonly string[]).includes(normalized);
+}
+
 export type LinkProps = Omit<ComponentProps<typeof NextLink>, 'prefetch' | 'transitionTypes'> & {
   /** The link is a tool's card: its title travels to the top of the page it opens. */
   carriesTitle?: boolean;
@@ -45,6 +83,30 @@ export function Link({
   // What the visitor's intent has switched on: 1 prefetching, 2 the page move.
   const [armed, setArmed] = useState(0);
   const moves = armed > 1;
+
+  if (isNetworkRoute(props.href)) {
+    const {
+      href,
+      replace: _replace,
+      scroll: _scroll,
+      shallow: _shallow,
+      passHref: _passHref,
+      locale: _locale,
+      legacyBehavior: _legacyBehavior,
+      onNavigate: _onNavigate,
+      ...anchorProps
+    } = props;
+    return (
+      <a
+        {...anchorProps}
+        href={resolveHrefString(href)}
+        onPointerEnter={onPointerEnter}
+        onTouchStart={onTouchStart}
+        onFocus={onFocus}
+        onClick={onClick}
+      />
+    );
+  }
 
   function arm() {
     const next = (armed & 1) | (navigator.onLine ? 1 : 0) | (motionAllowed() ? 2 : 0);
