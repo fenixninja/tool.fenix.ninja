@@ -1,15 +1,37 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { registerSpanishStrings } from '@/i18n/register-es';
+import type * as RegisterEs from '@/i18n/register-es';
 import { storageKey } from '@/lib/storage';
 import { setLocale } from '@/lib/strings';
 
 export type AppLocale = 'en' | 'es';
 
+type EsModule = typeof RegisterEs;
+
 const LOCALE_KEY = storageKey('locale');
 const listeners = new Set<() => void>();
 let current: AppLocale = 'en';
+let esModule: EsModule | null = null;
+let esPromise: Promise<void> | null = null;
+
+export function getEsModule(): EsModule | null {
+  return esModule;
+}
+
+function ensureSpanishLoaded(): void {
+  if (esModule) {
+    esModule.registerSpanishStrings();
+    return;
+  }
+  if (!esPromise) {
+    esPromise = import('@/i18n/register-es').then((mod) => {
+      esModule = mod;
+      mod.registerSpanishStrings();
+      emit();
+    });
+  }
+}
 
 export function detectBrowserLocale(): AppLocale {
   if (typeof navigator === 'undefined') return 'en';
@@ -35,8 +57,8 @@ function emit(): void {
 }
 
 export function syncInitialLocale(): void {
-  registerSpanishStrings();
   const resolved = readInitialLocale();
+  if (resolved === 'es') ensureSpanishLoaded();
   current = resolved;
   setLocale(resolved);
   if (typeof document !== 'undefined') {
@@ -47,7 +69,7 @@ export function syncInitialLocale(): void {
 }
 
 export function setAppLocale(next: AppLocale): void {
-  registerSpanishStrings();
+  if (next === 'es') ensureSpanishLoaded();
   current = next;
   setLocale(next);
   if (typeof document !== 'undefined') {

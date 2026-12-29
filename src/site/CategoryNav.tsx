@@ -1,8 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { spanishCategory } from '@/i18n/register-es';
-import { useAppLocale } from './locale-store';
+import { getEsModule, useAppLocale } from './locale-store';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { motionAllowed } from '@/lib/motion';
 import { centredScroll, STRIP_SETTLE_MS } from './category-strip-scroll';
@@ -97,7 +96,9 @@ export function CategoryNav({
             >
               <span aria-hidden="true" className="cat-dot size-1.5 rounded-full" />
               <span>
-                {locale === 'es' ? (spanishCategory(item.id)?.short ?? item.label) : item.label}
+                {locale === 'es'
+                  ? (getEsModule()?.spanishCategory(item.id)?.short ?? item.label)
+                  : item.label}
               </span>
             </Link>
           </li>

@@ -47,6 +47,18 @@ export const MISC_FILES = [
   '/apple-touch-icon.png',
   '/search-index.json',
   '/file-index.json',
+  '/brand/logo_unicorn-bg.png',
+  '/brand/logo_unicorn-bg.webp',
+  '/brand/whitenoise.png',
+  '/fonts/fonts.css',
+  '/fonts/ethnocentric-rg.woff',
+  '/fonts/font-1.woff2',
+  '/fonts/font-2.woff2',
+  '/fonts/font-3.woff2',
+  '/fonts/font-4.woff2',
+  '/fonts/font-5.woff2',
+  '/fonts/font-6.woff2',
+  '/fonts/font-7.woff2',
 ];
 
 const NOTE = /\n?<!--offline \{.*?\}-->/g;

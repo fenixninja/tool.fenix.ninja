@@ -1,10 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { spanishCategory, spanishTool } from '@/i18n/register-es';
 import { lookupTranslation } from '@/lib/strings';
-import { s as headerStrings } from '@/strings/site/header';
-import { setAppLocale, syncInitialLocale, useAppLocale } from './locale-store';
+import { getEsModule, setAppLocale, syncInitialLocale, useAppLocale } from './locale-store';
 
 /** Keeps the client string tables and <html lang> aligned with the browser or saved locale. */
 export function LocaleSync() {
@@ -15,20 +13,27 @@ export function LocaleSync() {
 }
 
 /** Compact EN / ES toggle for the site header. */
-export function LocaleToggle() {
+export function LocaleToggle({
+  switchToEnglish,
+  switchToSpanish,
+}: {
+  switchToEnglish: string;
+  switchToSpanish: string;
+}) {
   const locale = useAppLocale();
   const next = locale === 'es' ? 'en' : 'es';
-  const label = locale === 'es' ? headerStrings.switchToEnglish : headerStrings.switchToSpanish;
+  const code = locale === 'es' ? 'ES' : 'EN';
+  const label = locale === 'es' ? switchToEnglish : switchToSpanish;
 
   return (
     <button
       type="button"
       onClick={() => setAppLocale(next)}
-      aria-label={label}
+      aria-label={`${code} — ${label}`}
       title={label}
       className="flex h-8 shrink-0 press-small items-center justify-center rounded-[8px] border border-line-strong bg-surface px-2 font-mono text-[11px] font-medium text-ink-soft uppercase hover:border-accent-line hover:bg-accent-soft hover:text-ink"
     >
-      {locale === 'es' ? 'ES' : 'EN'}
+      {code}
     </button>
   );
 }
@@ -68,7 +73,7 @@ export function TCategory({
 }) {
   const locale = useAppLocale();
   if (locale === 'es') {
-    const tr = spanishCategory(id)?.[field];
+    const tr = getEsModule()?.spanishCategory(id)?.[field];
     if (tr) return <>{tr}</>;
   }
   return <>{fallback}</>;
@@ -86,7 +91,7 @@ export function TTool({
 }) {
   const locale = useAppLocale();
   if (locale === 'es') {
-    const tr = spanishTool(id)?.[field];
+    const tr = getEsModule()?.spanishTool(id)?.[field];
     if (tr) return <>{tr}</>;
   }
   return <>{fallback}</>;
