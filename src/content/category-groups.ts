@@ -109,6 +109,7 @@ export const categoryGroups: Readonly<Record<CategoryId, readonly CategoryGroup[
         'pdf-letterhead-overlay',
         'pdf-bookmarks-editor',
         'pdf-metadata-editor',
+        'pdf-flatten',
       ],
     },
     {
@@ -134,6 +135,8 @@ export const categoryGroups: Readonly<Record<CategoryId, readonly CategoryGroup[
         'pdf-form-fields-inspector',
         'pdf-structure-inspector',
         'pdf-accessibility-checker',
+        'pdf-viewer',
+        'pdf-presentation',
       ],
     },
   ],
@@ -190,6 +193,7 @@ export const categoryGroups: Readonly<Record<CategoryId, readonly CategoryGroup[
         'image-overlay',
         'signature-generator',
         'signature-extractor',
+        'image-prompt-builder',
       ],
     },
     {
@@ -208,6 +212,7 @@ export const categoryGroups: Readonly<Record<CategoryId, readonly CategoryGroup[
         'halftone-effect',
         'image-dithering',
         'image-to-ascii',
+        'photo-editor',
       ],
     },
     {
@@ -494,6 +499,7 @@ export const categoryGroups: Readonly<Record<CategoryId, readonly CategoryGroup[
       id: 'json',
       label: 'JSON & XML',
       tools: [
+        'json-studio',
         'json-validator',
         'json-minifier',
         'json-diff',
