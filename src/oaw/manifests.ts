@@ -277,7 +277,7 @@ export async function generateManifestArtifacts(ctx: ManifestContext): Promise<O
       credential_custody: 'browser-only-never-sent-to-peers',
       byok_recommended_models: {
         openai: 'gpt-4o-mini',
-        gemini: 'gemini-2.5-flash',
+        gemini: 'gemini-3.5-flash-lite',
         anthropic: 'claude-3-5-haiku-latest',
         ollama: 'qwen2.5:7b',
         'openai-compatible': 'alibaba/qwen3.8-flash',

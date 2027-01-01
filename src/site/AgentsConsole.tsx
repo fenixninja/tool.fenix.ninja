@@ -203,7 +203,7 @@ export function AgentsConsole() {
 
   useEffect(() => {
     let mounted = true;
-    const runtimeUrl = '/runtime/agent-runtime.js?v=2';
+    const runtimeUrl = '/runtime/agent-runtime.js?v=3';
     void (import(/* webpackIgnore: true */ runtimeUrl) as Promise<RuntimeModule>).then((mod) => {
       if (!mounted) return;
       const rt = mod.attachOpenAgenticWebBridge();
@@ -438,6 +438,8 @@ export function AgentsConsole() {
             <label className="flex flex-col gap-1.5 text-xs">
               <span className="font-medium text-ink">{s.providerLabel}</span>
               <select
+                id="oaw-provider"
+                name="oaw-provider"
                 value={provider}
                 onChange={(e) => handleProviderChange(e.target.value as ProviderId)}
                 className="h-9 rounded-lg border border-line-strong bg-canvas px-3 text-sm text-ink"
@@ -455,6 +457,8 @@ export function AgentsConsole() {
             <label className="flex flex-col gap-1.5 text-xs">
               <span className="font-medium text-ink">{s.modelNameLabel}</span>
               <input
+                id="oaw-model"
+                name="oaw-model"
                 type="text"
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
@@ -531,6 +535,8 @@ export function AgentsConsole() {
         <label className="mt-4 flex flex-col gap-1.5">
           <span className="text-xs font-medium text-ink">{s.taskLabel}</span>
           <textarea
+            id="oaw-task-query"
+            name="oaw-task-query"
             rows={3}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -542,6 +548,8 @@ export function AgentsConsole() {
         <label className="mt-3 flex flex-col gap-1.5">
           <span className="text-xs font-medium text-ink">{s.inputTextLabel}</span>
           <textarea
+            id="oaw-input-text"
+            name="oaw-input-text"
             rows={2}
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
@@ -657,7 +665,11 @@ export function AgentsConsole() {
               {s.byokFallbackWarning(result.byokError)}
             </p>
           ) : null}
-          <p className="mt-2 text-sm leading-relaxed text-ink">{result.summary}</p>
+          <p className="mt-2 text-sm leading-relaxed text-ink">
+            {manualExec?.execution
+              ? `${manualExec.toolTitle}${manualExec.execution.textSummary ? ` — ${manualExec.execution.textSummary}` : ''}`
+              : result.summary}
+          </p>
           {(manualExec?.execution || result.execution) &&
             (() => {
               const exec = manualExec?.execution ?? result.execution;

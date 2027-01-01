@@ -27,7 +27,7 @@ export const PROVIDER_PRESETS = {
     id: 'gemini',
     label: 'Google Gemini (Direct BYOK)',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/models',
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
     requiresKey: true,
     note: 'Direct browser call to Google Gemini API using your API key (stored in localStorage only).',
   },
@@ -109,6 +109,7 @@ export class OpenAgenticRuntime {
       const res = await this._toolExecutor(toolId, input);
       this._record('tool.execute', toolId, 'OK', performance.now() - start, {
         tier: res?.tier || 'unknown',
+        hasData: res?.data !== undefined,
         outputs: Array.isArray(res?.outputs) ? res.outputs.length : 0,
       });
       return res;
@@ -142,10 +143,14 @@ export class OpenAgenticRuntime {
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
       const preset = PROVIDER_PRESETS[parsed.provider] || PROVIDER_PRESETS.deterministic;
+      let model = typeof parsed.model === 'string' && parsed.model ? parsed.model : preset.model;
+      if (preset.id === 'gemini' && model === 'gemini-2.5-flash') {
+        model = preset.model;
+      }
       return {
         provider: preset.id,
         baseUrl: typeof parsed.baseUrl === 'string' ? parsed.baseUrl : preset.baseUrl,
-        model: typeof parsed.model === 'string' && parsed.model ? parsed.model : preset.model,
+        model,
         apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
       };
     } catch {
@@ -464,7 +469,17 @@ export class OpenAgenticRuntime {
           generationConfig: { temperature: 0.2, maxOutputTokens: 280 },
         }),
       });
-      if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+      if (!res.ok) {
+        let detail = `Gemini HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          const msg = errJson?.error?.message;
+          if (typeof msg === 'string' && msg) detail = `${detail}: ${msg}`;
+        } catch {
+          // Ignore JSON parse error.
+        }
+        throw new Error(detail);
+      }
       const json = await res.json();
       const text = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
       this._record('llm.generate', cfg.model, 'OK', performance.now() - start, {
