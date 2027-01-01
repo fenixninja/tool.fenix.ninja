@@ -119,12 +119,40 @@ async function saveOutputs(outputs: OutputFile[], zipName: string) {
   }
 }
 
+function OutputTextPreview({ blob }: { blob: Blob }) {
+  const [text, setText] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    void blob.text().then((content) => {
+      if (active) setText(content);
+    });
+    return () => {
+      active = false;
+    };
+  }, [blob]);
+  if (text === null) return null;
+  return (
+    <pre className="mt-2 max-h-56 overflow-auto rounded border border-line bg-canvas p-3 font-sans text-xs leading-relaxed whitespace-pre-wrap text-ink">
+      {text}
+    </pre>
+  );
+}
+
 function OutputMediaPreview({ blob, name }: { blob: Blob; name: string }) {
   const isAudio = blob.type.startsWith('audio/');
   const isVideo = blob.type.startsWith('video/');
   const isPdf = blob.type === 'application/pdf' || /\.pdf$/i.test(name);
+  const isText =
+    (blob.type.startsWith('text/') ||
+      blob.type === 'application/x-subrip' ||
+      blob.type === 'application/json' ||
+      /\.(txt|srt|vtt|json|csv|md)$/i.test(name)) &&
+    blob.size < 2 * 1024 * 1024;
   const needsUrl = isAudio || isVideo || (isPdf && blob.size < 80 * 1024 * 1024);
   const url = useObjectUrl(needsUrl ? blob : null);
+  if (isText) {
+    return <OutputTextPreview blob={blob} />;
+  }
   if (!url) return null;
   if (isAudio) {
     return (
