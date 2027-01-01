@@ -29,6 +29,7 @@ export const TIER_B_IDS: ReadonlySet<string> = new Set([
   'data/parquet-viewer',
   'data/xlsx-to-csv',
   'files/encrypted-zip-creator',
+  'media/transcribe-audio-video',
   'pdf/add-pdf-margins',
   'pdf/delete-pdf-pages',
   'pdf/duplicate-pdf-pages',
