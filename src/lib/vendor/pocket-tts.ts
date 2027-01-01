@@ -314,34 +314,34 @@ async function loadPresetVoiceState(
       tensors.get(entry.input_name) ??
       tensors.get(`${entry.module}/${entry.key}`);
     if (!raw) continue;
-    if (entry.dtype === 'int64') {
+    if (entry.key === 'cache' && entry.shape.length === 5 && raw.shape.length === 5) {
+      const targetLen = entry.shape[2]!;
+      const srcLen = raw.shape[2]!;
+      const inner = (entry.shape[3] ?? 16) * (entry.shape[4] ?? 64);
+      const srcData = new Float32Array(raw.bytes.slice().buffer);
+      const dstData = new Float32Array(entry.shape.reduce((a, b) => a * b, 1)).fill(Number.NaN);
+      const copyLen = Math.min(srcLen, targetLen) * inner;
+      for (let d0 = 0; d0 < (entry.shape[0] ?? 2); d0 += 1) {
+        const srcOff = d0 * srcLen * inner;
+        const dstOff = d0 * targetLen * inner;
+        dstData.set(srcData.subarray(srcOff, srcOff + copyLen), dstOff);
+      }
+      state.set(entry.input_name, new ort.Tensor('float32', dstData, [...entry.shape]));
+      const stepEntry = engine.bundle.flow_lm_state_manifest.find(
+        (e) => e.module === entry.module && e.key === 'step',
+      );
+      if (stepEntry) {
+        state.set(
+          stepEntry.input_name,
+          new ort.Tensor('int64', new BigInt64Array([BigInt(srcLen)]), [...stepEntry.shape]),
+        );
+      }
+    } else if (entry.dtype === 'int64') {
       const copied = new BigInt64Array(raw.bytes.slice().buffer);
       state.set(entry.input_name, new ort.Tensor('int64', copied, raw.shape));
     } else {
       const copied = new Float32Array(raw.bytes.slice().buffer);
       state.set(entry.input_name, new ort.Tensor('float32', copied, raw.shape));
-    }
-  }
-
-  // Ensure step equals cache length if a voice prompt omitted or zeroed it.
-  for (let i = 0; i < engine.bundle.flow_lm_state_manifest.length; i += 1) {
-    const entry = engine.bundle.flow_lm_state_manifest[i]!;
-    if (entry.key === 'step') {
-      const t = state.get(entry.input_name);
-      const val = t && (t.data as BigInt64Array)[0];
-      if (!val || val === BigInt(0)) {
-        const cacheEntry = engine.bundle.flow_lm_state_manifest.find(
-          (e) => e.module === entry.module && e.key === 'cache',
-        );
-        const cacheTensor = cacheEntry ? state.get(cacheEntry.input_name) : undefined;
-        const len = cacheTensor ? (cacheTensor.dims[2] ?? 0) : 0;
-        if (len > 0) {
-          state.set(
-            entry.input_name,
-            new ort.Tensor('int64', new BigInt64Array([BigInt(len)]), [1]),
-          );
-        }
-      }
     }
   }
 
@@ -541,8 +541,16 @@ export async function synthesizeSpanishSpeech(
     const noise = sampleGaussian(latentDim, Math.sqrt(temp));
     const flowFeeds: Record<string, ort.Tensor> = {
       [engine.flowHead.inputNames[0] ?? 'c']: conditioning,
-      [engine.flowHead.inputNames[1] ?? 's']: new ort.Tensor('float32', new Float32Array([0]), [1]),
-      [engine.flowHead.inputNames[2] ?? 't']: new ort.Tensor('float32', new Float32Array([1]), [1]),
+      [engine.flowHead.inputNames[1] ?? 's']: new ort.Tensor(
+        'float32',
+        new Float32Array([0]),
+        [1, 1],
+      ),
+      [engine.flowHead.inputNames[2] ?? 't']: new ort.Tensor(
+        'float32',
+        new Float32Array([1]),
+        [1, 1],
+      ),
       [engine.flowHead.inputNames[3] ?? 'x']: new ort.Tensor('float32', noise, [1, latentDim]),
     };
     const flowRes = await engine.flowHead.run(flowFeeds);
