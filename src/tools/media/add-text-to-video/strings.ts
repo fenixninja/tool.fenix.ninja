@@ -107,4 +107,15 @@ export const s = defineStrings('media/add-text-to-video', {
   noPicture: 'This file has no picture to draw on.',
   tooTall: (n: number) =>
     `Caption ${n} is taller than the picture. Shorten it or make its text smaller.`,
+  autoTranscribeTitle: 'Auto-transcribe video audio into captions',
+  autoTranscribeBtn: 'Transcribe into captions',
+  autoTranscribeLoading: 'Loading speech model…',
+  autoTranscribeWorking: 'Transcribing audio…',
+  autoTranscribeEmpty: 'No spoken words were detected in this video.',
+  langEs: 'Spanish (es)',
+  langEn: 'English (en)',
+  langPt: 'Portuguese (pt)',
+  langIt: 'Italian (it)',
+  langFr: 'French (fr)',
+  langDe: 'German (de)',
 });

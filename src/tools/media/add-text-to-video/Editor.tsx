@@ -102,6 +102,9 @@ export default function AddTextEditor({
   const [shownAt, setShownAt] = useState<{ time: number; count: number } | null>(null);
   const [job, setJob] = useState<Job>({ status: 'idle' });
   const [playing, setPlaying] = useState(false);
+  const [transcribeLang, setTranscribeLang] = useState('es');
+  const [transcribeStage, setTranscribeStage] = useState('');
+  const [transcribeError, setTranscribeError] = useState('');
   const controller = useRef<AbortController | null>(null);
   const player = useRef<HTMLVideoElement>(null);
   const preview = useRef<HTMLCanvasElement>(null);
@@ -334,6 +337,78 @@ export default function AddTextEditor({
   const video = loaded?.facts.video;
   const shown = video ? shownSize(video.width, video.height, video.rotation) : null;
 
+  async function handleAutoTranscribe() {
+    setTranscribeError('');
+    setTranscribeStage(s.autoTranscribeLoading);
+    try {
+      const [
+        { decodeAudio, formatTimecode, probeDuration },
+        { downmixAndResampleTo16k, transcribePcm16k, wordsToPlainText },
+      ] = await Promise.all([import('@/engines/audio-buffer'), import('@/lib/vendor/tinyasr')]);
+      const duration = await probeDuration(file);
+      const decoded = await decodeAudio(file, { expectedSeconds: duration });
+      const pcm16k = downmixAndResampleTo16k(decoded.channels, decoded.sampleRate);
+      const res = await transcribePcm16k(pcm16k, {
+        language: transcribeLang,
+        onProgress: (_fraction, stage) => {
+          setTranscribeStage(
+            stage === 'loading' ? s.autoTranscribeLoading : s.autoTranscribeWorking,
+          );
+        },
+      });
+      const cues: { start: number; end: number; text: string }[] = [];
+      let bucket: typeof res.words = [];
+      const flush = () => {
+        const clean = bucket.filter((w) => w.text !== '\n' && w.text !== '\n\n');
+        if (clean.length > 0) {
+          const firstW = clean[0]!;
+          const lastW = clean[clean.length - 1]!;
+          const text = wordsToPlainText(clean);
+          if (text) {
+            cues.push({
+              start: firstW.start,
+              end: Math.max(firstW.start + 0.6, lastW.end ?? lastW.start + 0.8),
+              text,
+            });
+          }
+        }
+        bucket = [];
+      };
+      for (const w of res.words) {
+        if (w.text === '\n' || w.text === '\n\n') {
+          flush();
+          continue;
+        }
+        bucket.push(w);
+        const head = bucket[0];
+        if (bucket.length >= 8 || (head && w.start - head.start >= 4)) flush();
+      }
+      flush();
+
+      if (cues.length === 0) {
+        setTranscribeError(s.autoTranscribeEmpty);
+        return;
+      }
+      const capped = cues.slice(0, MAX_CAPTIONS);
+      const firstCue = capped[0]!;
+      setFirst('text', firstCue.text);
+      setFirst('start', formatTimecode(firstCue.start));
+      setFirst('end', formatTimecode(firstCue.end));
+      setMore(
+        capped.slice(1).map((c) => ({
+          ...first,
+          text: c.text,
+          start: formatTimecode(c.start),
+          end: formatTimecode(c.end),
+        })),
+      );
+    } catch (err) {
+      setTranscribeError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setTranscribeStage('');
+    }
+  }
+
   return (
     <>
       <Pane
@@ -420,6 +495,33 @@ export default function AddTextEditor({
             <span className="text-xs text-ink-soft">
               {s.captionsLeft(MAX_CAPTIONS - captions.length, MAX_CAPTIONS)}
             </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-canvas p-3">
+            <span className="text-xs font-medium text-ink">{s.autoTranscribeTitle}</span>
+            <select
+              value={transcribeLang}
+              disabled={Boolean(transcribeStage) || working}
+              onChange={(e) => setTranscribeLang(e.target.value)}
+              className="h-8 rounded border border-line-strong bg-surface px-2 text-xs text-ink"
+            >
+              <option value="es">{s.langEs}</option>
+              <option value="en">{s.langEn}</option>
+              <option value="pt">{s.langPt}</option>
+              <option value="it">{s.langIt}</option>
+              <option value="fr">{s.langFr}</option>
+              <option value="de">{s.langDe}</option>
+            </select>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={Boolean(transcribeStage) || working}
+              onClick={() => void handleAutoTranscribe()}
+            >
+              {transcribeStage || s.autoTranscribeBtn}
+            </Button>
+            {transcribeError ? (
+              <p className="w-full text-xs text-danger">{transcribeError}</p>
+            ) : null}
           </div>
           {placed?.error ? <ErrorNotice error={placed.error} /> : null}
           {placed ? <Readout data={describePlan(placed.base, placed.layouts.length)} /> : null}

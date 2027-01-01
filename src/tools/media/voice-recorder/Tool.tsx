@@ -2,6 +2,7 @@
 
 import { Circle, Mic, MicOff, Pause, Play, Square, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { InlineTranscribePanel } from '@/shells/InlineTranscribePanel';
 import {
   browserTypeSupport,
   captureFileName,
@@ -501,6 +502,7 @@ export default function VoiceRecorder() {
         {take ? (
           <div className="flex flex-col gap-4">
             <audio controls src={url} aria-label={s.playerLabel} className="w-full" />
+            <InlineTranscribePanel blob={take.result.blob} name={take.name} />
             <Readout data={describeRecording(take.result)} />
             <LazyResultBar
               status="done"

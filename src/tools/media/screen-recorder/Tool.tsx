@@ -2,6 +2,7 @@
 
 import { Circle, MonitorUp, Pause, Play, Square, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { InlineTranscribePanel } from '@/shells/InlineTranscribePanel';
 import {
   browserTypeSupport,
   captureFileName,
@@ -324,6 +325,7 @@ export default function ScreenRecorder() {
               />
             </div>
             <Readout data={describeRecording(take.result)} />
+            <InlineTranscribePanel blob={take.result.blob} name={take.name} />
             <LazyResultBar
               status="done"
               label={s.resultBar}
