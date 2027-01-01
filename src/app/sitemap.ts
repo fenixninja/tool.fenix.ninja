@@ -36,6 +36,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry('/terms/', 'yearly', 0.3),
     entry('/contact/', 'yearly', 0.3),
     entry('/methodology/', 'yearly', 0.3),
+    entry('/agents/', 'weekly', 0.6),
     entry('/licenses/', 'monthly', 0.2),
   ];
 }

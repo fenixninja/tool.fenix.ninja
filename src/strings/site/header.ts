@@ -5,6 +5,7 @@ export const s = defineStrings('site/header', {
   yourTools: 'Your tools',
   favorites: 'Favorites',
   recent: 'Recent',
+  agents: 'Agents',
   // The link to the repository. Its name is always the whole phrase; what is drawn of it grows
   // with the screen: the mark alone, then "Star", then "Star on GitHub".
   starOnGitHub: 'Star on GitHub',

@@ -11,7 +11,7 @@ const TITLE_MOVES = [PAGE_MOVE, TITLE_MOVE];
  * Routes with `flags.network` require a full document navigation so the browser
  * receives their scoped Content-Security-Policy header (`connect-src`).
  */
-const NETWORK_ROUTES = ['/code/http-client/'] as const;
+const NETWORK_ROUTES = ['/code/http-client/', '/agents/'] as const;
 
 function resolveHrefString(href: ComponentProps<typeof NextLink>['href']): string {
   if (typeof href === 'string') return href;

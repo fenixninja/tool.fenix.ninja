@@ -75,6 +75,15 @@ Local builds and non-Vercel deploys compile with **zero** analytics and **zero**
 - **Error reports:** Off unless `NEXT_PUBLIC_SENTRY_DSN` is set (and `VERCEL_ENV=production` or `NEXT_PUBLIC_ERROR_REPORTS=true`). Because `connect-src` stays `'self'`, self-hosted Vercel deployments that enable Sentry must add a rewrite in `vercel.json` forwarding `/_reports/errors/` to their own Sentry envelope URL (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#error-reports)).
 - **IndexNow (optional):** To submit URLs with `pnpm indexnow -- --site <url>`, place your own 32-hex-character `<key>.txt` file (containing `<key>`) in `public/`.
 
+## Open Agentic Web (OAW)
+
+The site implements the **Open Agentic Web (MVP Profile 0.3)** architecture across static exports, browser runtime, and optional serverless endpoints:
+
+- **In-browser Agent Console (`/agents/`):** Run the 4-agent mesh (`Coordinator` → `Tool Researcher` → `Schema & Privacy Verifier` → `Action Synthesizer`) over all 852 tools using the zero-key deterministic engine (`deterministic-local-v1`) or your own BYOK API key (`OpenAI`, `Gemini`, `Anthropic`, `Ollama`, `OpenAI-Compatible`) stored only in `localStorage`.
+- **Browser Runtime & Bridge:** [`public/runtime/agent-runtime.js`](public/runtime/agent-runtime.js) exposes `window.OpenAgenticWeb` (`discover`, `validateManifest`, `listAgents`, `runWorkflow`, `getTrace`, `getProviderConfig`, `setProviderConfig`) and [`public/bridge/action-bridge.html`](public/bridge/action-bridge.html) provides a read-only origin-checked bridge.
+- **Discovery & Schemas:** `/agent-network.json`, `/.well-known/agent-network.json`, `/agent-manifest.json`, `/.well-known/agent.json`, `/.well-known/mcp.json`, `/openapi.json`, `/llms.txt`, `/llms-full.txt`, `/tools.json`, `/schemas/tools/<category>/<slug>.json`, and `/_md/<category>/<slug>/index.md`.
+- **WebMCP & Serverless APIs:** Browser tools register via `navigator.modelContext`; Vercel deployments also expose `POST /mcp`, `POST /mcp/:category`, `POST /a2a`, `POST /api/tools/:category/:slug`, and `POST /api/oauth/token` with env-configurable Web Bot Auth, OAuth 2.1 + DPoP, and `x402` v2 (see [`.env.example`](.env.example)).
+
 ## Documentation
 
 - [docs/ADDING_A_TOOL.md](docs/ADDING_A_TOOL.md): contract for tool authors

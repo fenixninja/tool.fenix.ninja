@@ -94,6 +94,12 @@ export const staticPages = {
     description: s.offlineDescription,
     noindex: true,
   },
+  agents: {
+    path: '/agents/',
+    name: s.agentsName,
+    title: s.agentsTitle,
+    description: s.agentsDescription,
+  },
 } as const satisfies Record<string, StaticPage>;
 
 export type StaticPageId = keyof typeof staticPages;

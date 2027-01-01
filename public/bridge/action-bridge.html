@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Open Agentic Web — Action Bridge</title>
+  </head>
+  <body>
+    <script type="module">
+      import { attachOpenAgenticWebBridge } from '/runtime/agent-runtime.js';
+
+      const runtime = attachOpenAgenticWebBridge();
+      const ALLOWED_METHODS = new Set([
+        'manifest.discover',
+        'manifest.validate',
+        'agent.list',
+        'agent.run',
+      ]);
+
+      window.addEventListener('message', async (event) => {
+        if (!event.source || !event.data || typeof event.data !== 'object') return;
+        const { id, method, params } = event.data;
+        if (!ALLOWED_METHODS.has(method)) {
+          event.source.postMessage(
+            { id, error: { code: -32601, message: 'Method not allowed on read-only bridge' } },
+            event.origin,
+          );
+          return;
+        }
+        try {
+          let result = null;
+          if (method === 'manifest.discover') result = await runtime.discover(params?.url);
+          else if (method === 'manifest.validate')
+            result = await runtime.validateManifest(params?.url);
+          else if (method === 'agent.list') result = await runtime.listAgents();
+          else if (method === 'agent.run')
+            result = await runtime.runWorkflow(params?.query || '', params?.options || {});
+          event.source.postMessage({ id, result }, event.origin);
+        } catch (err) {
+          event.source.postMessage(
+            {
+              id,
+              error: { code: -32000, message: err instanceof Error ? err.message : String(err) },
+            },
+            event.origin,
+          );
+        }
+      });
+    </script>
+  </body>
+</html>

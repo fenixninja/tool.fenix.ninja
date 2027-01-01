@@ -248,13 +248,99 @@ export async function generateManifestArtifacts(ctx: ManifestContext): Promise<O
     ...(externalAuthServer ? { external_authorization_server: externalAuthServer } : {}),
   };
 
+  const agentNetwork = {
+    spec_version: '0.3',
+    profile: 'open-agentic-web-mvp-0.3',
+    network_id: 'toolbox_router',
+    name: `${siteConfig.name} — Open Agentic Tool Network`,
+    description: siteConfig.description,
+    license: 'MIT',
+    homepage: siteConfig.url,
+    front_man: 'toolbox_coordinator',
+    runtime: {
+      entry_module: '/runtime/agent-runtime.js',
+      module_type: 'browser-es-module',
+      window_bridge: 'window.OpenAgenticWeb',
+      supports_deterministic_local: true,
+      supports_byok: true,
+      supported_providers: [
+        'deterministic',
+        'openai',
+        'gemini',
+        'anthropic',
+        'ollama',
+        'openai-compatible',
+      ],
+    },
+    llm_config: {
+      model_name: 'deterministic-local-v1',
+      credential_custody: 'browser-only-never-sent-to-peers',
+      byok_recommended_models: {
+        openai: 'gpt-4o-mini',
+        gemini: 'gemini-2.5-flash',
+        anthropic: 'claude-3-5-haiku-latest',
+        ollama: 'qwen2.5:7b',
+        'openai-compatible': 'alibaba/qwen3.8-flash',
+      },
+    },
+    limits: {
+      max_steps: 12,
+      max_depth: 4,
+      max_remote_calls: 4,
+      timeout_ms: 15000,
+    },
+    peer_policy: {
+      mode: 'consent-required',
+    },
+    sly_data_policy: {
+      default: 'deny-cross-site',
+    },
+    nodes: [
+      {
+        id: 'toolbox_coordinator',
+        role: 'coordinator',
+        name: 'Coordinator',
+        description: 'Triages intent, enforces step bounds, and routes to specialist nodes.',
+        endpoint: absoluteUrl('/mcp'),
+        a2a_endpoint: absoluteUrl('/a2a'),
+        routes_to: ['tool_researcher', 'schema_verifier', 'action_synthesizer'],
+      },
+      {
+        id: 'tool_researcher',
+        role: 'specialist',
+        name: 'Tool Researcher',
+        description: `Discovers matching tools across ${allTools.length} browser-local and remote tools.`,
+        tools_catalog: absoluteUrl('/tools.json'),
+        search_index: absoluteUrl('/search-index.json'),
+      },
+      {
+        id: 'schema_verifier',
+        role: 'verifier',
+        name: 'Schema & Privacy Verifier',
+        description:
+          'Validates JSON Schema 2020-12 inputs, execution tier, and sly_data redaction.',
+        openapi_url: absoluteUrl('/openapi.json'),
+      },
+      {
+        id: 'action_synthesizer',
+        role: 'synthesizer',
+        name: 'Action Synthesizer',
+        description: 'Builds verified execution plan via deterministic engine or visitor BYOK LLM.',
+        webmcp_bridge: 'navigator.modelContext',
+      },
+      ...specialistNodes,
+    ],
+  };
+
   const artifacts: [string, unknown][] = [
     [path.join(outDir, '.well-known', 'agent.json'), agentCard],
     [path.join(outDir, '.well-known', 'mcp.json'), mcpManifest],
+    [path.join(outDir, '.well-known', 'agent-network.json'), agentNetwork],
     [path.join(outDir, '.well-known', 'http-message-signatures-directory'), signatureDirectory],
     [path.join(outDir, '.well-known', 'oauth-protected-resource'), oauthProtectedResource],
     [path.join(outDir, '.well-known', 'oauth-authorization-server'), oauthAuthorizationServer],
     [path.join(outDir, 'agent-manifest.json'), agentManifest],
+    [path.join(outDir, 'agent-network.json'), agentNetwork],
     [path.join(outDir, 'networks', 'toolbox-router.network.json'), routerNetwork],
   ];
 

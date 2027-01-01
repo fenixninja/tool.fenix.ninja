@@ -18,6 +18,7 @@ export const s = defineStrings('site/page-meta', {
   recentName: 'Recently used',
   settingsName: 'Settings',
   offlineName: 'Offline',
+  agentsName: 'Agents',
   // A complete title: the site's own domain name already says whose page it is.
   aboutTitle: (domainName: string) => `About ${domainName} · Private Browser Toolbox`,
   aboutDescription: (name: string, tools: number) =>
@@ -52,4 +53,7 @@ export const s = defineStrings('site/page-meta', {
   offlineTitle: 'Offline: The Pages and Tools Saved in This Browser',
   offlineDescription:
     'The pages and tools saved in this browser, which open and run with no connection. Every page you visit is kept, with the code it needs to work.',
+  agentsTitle: 'Open Agentic Web: Browser Runtime & API',
+  agentsDescription:
+    'Run the 4-agent browser mesh over 852 tools with zero-key local execution or your own BYOK API key, and inspect OAW manifests.',
 });

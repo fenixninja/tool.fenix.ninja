@@ -59,6 +59,12 @@ export function SiteHeader() {
                 <T ns="site/header" k="recent" en={s.recent} />
               </span>
             </Link>
+            <Link
+              href="/agents/"
+              className="hidden h-9 shrink-0 press items-center justify-center rounded-[8px] px-2.5 text-[13px] font-medium text-ink-soft hover:bg-sunken hover:text-ink sm:inline-flex"
+            >
+              <T ns="site/header" k="agents" en={s.agents} />
+            </Link>
             <LocaleToggle switchToEnglish={s.switchToEnglish} switchToSpanish={s.switchToSpanish} />
             <a href="https://fenix.ninja" className={FENIX_LINK}>
               {code`fenix.ninja`}
