@@ -4,12 +4,12 @@ export const s = defineStrings('site/agents', {
   eyebrow: 'Open Agentic Web (MVP 0.3)',
   title: 'Browser Agent Runtime & BYOK API',
   lead: (tools: number) =>
-    `Run the 4-agent browser mesh over ${tools} local tools with zero API keys (deterministic-local-v1) or connect your own BYOK LLM key stored only in your browser.`,
+    `Run the 4-agent browser mesh over ${tools} local tools with zero API keys (deterministic-local-v1), or use BYOK (Bring Your Own Key — connect your own API key stored only in your browser).`,
   modelSettingsButton: 'Model settings',
   inspectorButton: 'Open Agentic Inspector',
   activeEngineLabel: 'Active engine',
   byokPrivacyNotice:
-    'API keys are stored only in browser localStorage and are never sent to peer sites or traces.',
+    'BYOK (Bring Your Own Key): your API key stays in browser localStorage and is never sent to peer sites or traces.',
   providerLabel: 'Provider',
   endpointUrlLabel: 'Endpoint Base URL',
   modelNameLabel: 'Model Name',
@@ -74,7 +74,7 @@ export const s = defineStrings('site/agents', {
   slyDataHeading: 'sly_data Policy: DENY CROSS-SITE',
   redactedKeysLabel: (keys: string) => `Redacted keys in last run: ${keys}`,
   noRedactedKeys: 'none',
-  byokCustodyHeading: 'BYOK Credential Custody',
+  byokCustodyHeading: 'BYOK (Bring Your Own Key) Credential Custody',
   byokCustodySummary: (provider: string, model: string, keyStatus: string) =>
     `Provider: ${provider} · Model: ${model} · Key: ${keyStatus}`,
   noKeyLocal: 'none (zero-key local)',
