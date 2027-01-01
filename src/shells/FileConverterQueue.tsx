@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowUp, CircleAlert, Download, FileIcon, Play, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { downloadBlob, downloadFile, zipFiles } from '@/lib/download';
+import { InlineTranscribePanel } from './InlineTranscribePanel';
 import type { OutputFile } from '@/lib/files';
 import { formatBytes, formatChange } from '@/lib/format';
 import { sizeStory } from '@/lib/result';
@@ -126,10 +127,20 @@ function OutputMediaPreview({ blob, name }: { blob: Blob; name: string }) {
   const url = useObjectUrl(needsUrl ? blob : null);
   if (!url) return null;
   if (isAudio) {
-    return <audio controls src={url} className="mt-2 h-8 w-full max-w-sm" />;
+    return (
+      <div>
+        <audio controls src={url} className="mt-2 h-8 w-full max-w-sm" />
+        <InlineTranscribePanel blob={blob} name={name} />
+      </div>
+    );
   }
   if (isVideo) {
-    return <video controls src={url} className="mt-2 max-h-48 w-full max-w-sm rounded bg-black" />;
+    return (
+      <div>
+        <video controls src={url} className="mt-2 max-h-48 w-full max-w-sm rounded bg-black" />
+        <InlineTranscribePanel blob={blob} name={name} />
+      </div>
+    );
   }
   if (isPdf) {
     return (

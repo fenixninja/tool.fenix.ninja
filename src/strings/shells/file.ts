@@ -57,4 +57,28 @@ export const s = defineStrings('shells/file', {
       ? `Finished: ${pluralize(done, 'file')} done, ${failed} failed`
       : `Finished: ${pluralize(done, 'file')} done`,
   announceResult: 'Finished. The result is ready to download.',
+
+  // Inline TinyASR transcription & optional translation
+  transcribeToggle: 'Transcribe / Translate (TinyASR)',
+  transcribeAction: 'Transcribe',
+  transcribingStage: 'Transcribing locally…',
+  loadingModelStage: 'Loading TinyASR model (~35 MB)…',
+  translatingStage: 'Translating transcript (BYOK)…',
+  transcribeLangLabel: 'Audio language',
+  translateTargetLabel: 'Translate to',
+  translateNone: 'No translation',
+  translateNeedByok: 'Set a BYOK API key in /agents/ to enable AI translation of the transcript.',
+  copyTranscript: 'Copy',
+  copiedTranscript: 'Copied',
+  downloadTxt: 'Save .txt',
+  downloadSrt: 'Save .srt',
+  translatedHeading: 'Translation',
+  langEs: 'Spanish (es)',
+  langEn: 'English (en)',
+  langPt: 'Portuguese (pt)',
+  langIt: 'Italian (it)',
+  langFr: 'French (fr)',
+  langDe: 'German (de)',
+  langRu: 'Russian (ru)',
+  langUk: 'Ukrainian (uk)',
 });
