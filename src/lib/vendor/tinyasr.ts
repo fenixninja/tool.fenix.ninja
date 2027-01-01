@@ -1,3 +1,5 @@
+import { code } from '@/lib/strings';
+
 const TINYASR_WASM_URL = '/wasm/tinyasr.wasm';
 const TINYASR_MODELS_JSON_URL =
   'https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models.json';
@@ -10,6 +12,11 @@ export type TinyAsrWord = {
   start: number;
   end?: number;
   join?: boolean;
+};
+
+export type TinyAsrSessionEvent = {
+  type: string;
+  words?: TinyAsrWord[];
 };
 
 type ModelEntry = {
@@ -45,6 +52,19 @@ type TinyAsrExports = {
   tinyasr_file_position: (f: number) => number;
   tinyasr_file_lang: (f: number) => number;
   tinyasr_file_free: (f: number) => void;
+  tinyasr_clock: () => number;
+  tinyasr_session_new: (
+    model: number,
+    langPtr: number,
+    clock: number,
+    beam: number,
+    flags: number,
+    errPtr: number,
+    errLen: number,
+  ) => number;
+  tinyasr_session_push: (s: number, pcmPtr: number, len: number) => number;
+  tinyasr_session_finish: (s: number) => number;
+  tinyasr_session_free: (s: number) => void;
 };
 
 let cachedExportsPromise: Promise<TinyAsrExports> | null = null;
@@ -404,4 +424,106 @@ export async function transcribePcm16k(
   const srt = wordsToSrt(words);
   const vtt = wordsToVtt(words);
   return { words, text, srt, vtt, language: detectedLang };
+}
+
+export async function createLiveTinyAsrSession(
+  language: string,
+  options?: {
+    signal?: AbortSignal;
+    onProgress?: (fraction: number | null, stage: 'loading' | 'transcribing') => void;
+  },
+): Promise<{
+  pushChunk: (pcm16k: Float32Array) => TinyAsrSessionEvent[];
+  finish: () => TinyAsrSessionEvent[];
+  dispose: () => void;
+}> {
+  const ex = await getExports();
+  const modelPtr = await getLoadedModel(ex, language, options?.signal, options?.onProgress);
+  const langAlloc = allocCString(ex, language);
+  const errPtr = ex.tinyasr_alloc(512);
+  let sessionPtr = 0;
+  try {
+    sessionPtr = ex.tinyasr_session_new(
+      modelPtr,
+      langAlloc[0],
+      ex.tinyasr_clock(),
+      BEAM_SIZE,
+      0,
+      errPtr,
+      512,
+    );
+    const errMsg = readCString(new Uint8Array(ex.memory.buffer), errPtr);
+    if (!sessionPtr || errMsg) {
+      throw new Error(errMsg || 'Failed to start live TinyASR session.');
+    }
+  } finally {
+    freeAlloc(ex, langAlloc);
+    ex.tinyasr_dealloc(errPtr, 512);
+  }
+
+  let disposed = false;
+
+  const parseEvents = (ptr: number): TinyAsrSessionEvent[] => {
+    const raw = readCString(new Uint8Array(ex.memory.buffer), ptr);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as TinyAsrSessionEvent[]) : [];
+  };
+
+  return {
+    pushChunk(pcm16k: Float32Array): TinyAsrSessionEvent[] {
+      if (disposed || !sessionPtr || pcm16k.length === 0) return [];
+      const pcmPtr = ex.tinyasr_alloc(pcm16k.length * 4);
+      try {
+        new Float32Array(ex.memory.buffer, pcmPtr, pcm16k.length).set(pcm16k);
+        return parseEvents(ex.tinyasr_session_push(sessionPtr, pcmPtr, pcm16k.length));
+      } finally {
+        ex.tinyasr_dealloc(pcmPtr, pcm16k.length * 4);
+      }
+    },
+    finish(): TinyAsrSessionEvent[] {
+      if (disposed || !sessionPtr) return [];
+      return parseEvents(ex.tinyasr_session_finish(sessionPtr));
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      if (sessionPtr) {
+        ex.tinyasr_session_free(sessionPtr);
+        sessionPtr = 0;
+      }
+    },
+  };
+}
+
+export function encodePcm16kWav(chunks: readonly Float32Array[]): Blob {
+  const totalSamples = chunks.reduce((sum, c) => sum + c.length, 0);
+  const view = new DataView(new ArrayBuffer(44 + totalSamples * 2));
+  const writeStr = (offset: number, text: string) => {
+    for (let i = 0; i < text.length; i += 1) {
+      view.setUint8(offset + i, text.charCodeAt(i));
+    }
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + totalSamples * 2, true);
+  writeStr(8, code`WAVEfmt `);
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, 16_000, true);
+  view.setUint32(28, 32_000, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, totalSamples * 2, true);
+
+  let offset = 44;
+  for (const chunk of chunks) {
+    for (let i = 0; i < chunk.length; i += 1) {
+      const sample = Math.max(-1, Math.min(1, chunk[i] ?? 0));
+      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+      offset += 2;
+    }
+  }
+  return new Blob([view.buffer], { type: 'audio/wav' });
 }

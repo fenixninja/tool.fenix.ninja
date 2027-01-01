@@ -274,6 +274,7 @@ export const TIER_C_IDS: ReadonlySet<string> = new Set([
   'media/virtual-piano',
   'media/vocal-remover',
   'media/voice-changer',
+  'media/live-transcribe',
   'media/voice-recorder',
   'media/webcam-photo',
   'media/webcam-recorder',
