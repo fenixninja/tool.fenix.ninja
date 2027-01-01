@@ -70,4 +70,51 @@ export const dispatchers: Record<string, ToolDispatcher> = {
       };
     },
   }),
+
+  'media/text-to-speech': async (input, { signal }) => {
+    const text = (input.text || '').trim();
+    if (!text) throw new Error('Text input is required to synthesize Spanish speech.');
+    const { resampleToRateMono, synthesizeSpanishSpeech } = await import('@/lib/vendor/pocket-tts');
+    let referenceAudio24k: Float32Array | undefined;
+    const ref = input.files?.[0] ?? input.file;
+    if (ref) {
+      const bin = atob(ref.base64);
+      const raw = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i += 1) raw[i] = bin.charCodeAt(i);
+      const file = new File([raw], ref.name, { type: ref.mimeType || 'audio/wav' });
+      const { decodeAudio, probeDuration } = await import('@/engines/audio-buffer');
+      const duration = await probeDuration(file);
+      const decoded = await decodeAudio(file, { expectedSeconds: duration, signal });
+      referenceAudio24k = resampleToRateMono(decoded.channels, decoded.sampleRate, 24_000);
+    }
+    const res = await synthesizeSpanishSpeech(text, {
+      voice: 'alba',
+      referenceAudio24k,
+      signal,
+    });
+    const bytes = new Uint8Array(await res.wavBlob.arrayBuffer());
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    const base64 = btoa(binary);
+    return {
+      ok: true,
+      tier: 'worker-wasm',
+      data: {
+        sampleRate: res.sampleRate,
+        durationSeconds: Number(res.durationSeconds.toFixed(2)),
+        voice: referenceAudio24k ? 'cloned' : 'alba',
+      },
+      outputs: [
+        {
+          name: 'spanish-speech.wav',
+          mimeType: 'audio/wav',
+          size: bytes.length,
+          base64,
+        },
+      ],
+      textSummary: `Synthesized ${res.durationSeconds.toFixed(1)}s of 24 kHz Spanish WAV audio.`,
+    };
+  },
 };

@@ -5,7 +5,7 @@ export default defineTool({
   category: 'media',
   title: 'Text to Speech Reader',
   description:
-    'Hear any text read aloud by the voices already on your device, with speed, pitch and volume controls and the current sentence marked.',
+    'Hear text read aloud by device voices, or synthesize natural Spanish speech into a downloadable WAV locally in your browser with optional voice cloning.',
   intro:
     'Paste an article, a draft or your notes and listen to it instead of reading: proofreading by ear catches missing words and clumsy sentences that the eye skips. Choose a voice, set the speed and pitch, and follow along as each sentence is marked while it is read. Pause, step back or skip ahead a sentence at any time.\n\nThe voices are the ones your system and browser provide, so the choice differs between a phone, a Mac and a Windows PC. Only voices that run on the device are offered unless you allow online ones. This tool plays the speech; it cannot save it as an audio file.',
   keywords: [
@@ -16,6 +16,13 @@ export default defineTool({
     'listen to text',
     'proofread by ear',
     'speech synthesis',
+    'local ai',
+    'ia local',
+    'neural tts',
+    'spanish tts',
+    'voice cloning',
+    'clonar voz',
+    'text to wav',
     'dictation playback',
     'screen reader alternative',
   ],
@@ -33,7 +40,7 @@ export default defineTool({
   faq: [
     {
       q: 'Can I download the speech as an MP3 or WAV?',
-      a: 'No. Browsers play synthesized speech straight to the speakers and give a page no way to capture it, so this tool can only read aloud. It says so here rather than offering a download that would come out silent.',
+      a: 'Yes — use the Neural Spanish Voice & Voice Cloning section on this page to synthesize natural Spanish speech into a 24 kHz WAV file directly in your browser (with optional 5–10 s voice cloning). Browser system voices at the top can only play aloud.',
     },
     {
       q: 'Why are there different voices on my phone and my computer?',

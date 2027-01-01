@@ -249,6 +249,19 @@ export const categoryGroups: Readonly<Record<CategoryId, readonly CategoryGroup[
 
   media: [
     {
+      id: 'local-ai',
+      label: 'Local AI Speech & Capture',
+      tools: [
+        'transcribe-audio-video',
+        'live-transcribe',
+        'text-to-speech',
+        'screen-recorder',
+        'voice-recorder',
+        'webcam-recorder',
+        'webcam-photo',
+      ],
+    },
+    {
       id: 'convert',
       label: 'Convert & compress',
       tools: [
@@ -258,8 +271,6 @@ export const categoryGroups: Readonly<Record<CategoryId, readonly CategoryGroup[
         'audio-to-wav',
         'audio-to-opus',
         'extract-audio-from-video',
-        'transcribe-audio-video',
-        'live-transcribe',
         'video-to-gif',
         'video-frame-extractor',
         'gif-frame-extractor',
@@ -312,11 +323,6 @@ export const categoryGroups: Readonly<Record<CategoryId, readonly CategoryGroup[
       ],
     },
     {
-      id: 'record',
-      label: 'Record & capture',
-      tools: ['screen-recorder', 'voice-recorder', 'webcam-recorder', 'webcam-photo'],
-    },
-    {
       id: 'music',
       label: 'Music, tones & speech',
       tools: [
@@ -329,7 +335,6 @@ export const categoryGroups: Readonly<Record<CategoryId, readonly CategoryGroup[
         'tone-generator',
         'noise-generator',
         'dtmf-tone-generator',
-        'text-to-speech',
       ],
     },
     {

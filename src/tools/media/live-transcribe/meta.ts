@@ -16,6 +16,8 @@ export default defineTool({
     'speech recognition',
     'browser dictation',
     'offline voice typing',
+    'local ai',
+    'ia local',
   ],
   related: [
     'media/transcribe-audio-video',

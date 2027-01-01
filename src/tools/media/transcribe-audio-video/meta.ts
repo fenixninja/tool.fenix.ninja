@@ -18,6 +18,8 @@ export default defineTool({
     'srt generator',
     'vtt subtitles',
     'offline transcription',
+    'local ai',
+    'ia local',
   ],
   related: [
     'media/extract-audio-from-video',
