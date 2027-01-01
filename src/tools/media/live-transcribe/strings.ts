@@ -9,7 +9,7 @@ export const s = {
   downloadTxt: 'Download .txt',
   downloadSrt: 'Download .srt',
   statusIdle: 'Ready. Press Start microphone to transcribe live.',
-  statusLoading: 'Loading TinyASR model into browser cache…',
+  statusLoading: 'Loading speech model into browser cache…',
   statusListening: 'Listening and transcribing locally…',
   statusStopped: 'Stopped. Play back your recording or export the transcript.',
   emptyTranscript: 'Your live transcript will appear here as you speak…',

@@ -3,7 +3,7 @@ export const s = {
   dropTitle: 'Drop an audio or video file',
   dropHint: 'MP3, WAV, M4A, OGG, MP4, MOV or WebM — transcribed locally in your browser',
   decoding: 'Decoding audio…',
-  loadingModel: 'Loading TinyASR model…',
+  loadingModel: 'Loading speech model…',
   transcribing: 'Transcribing…',
   languageLabel: 'Language',
   formatLabel: 'Output format',

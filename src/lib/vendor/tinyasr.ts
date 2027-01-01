@@ -201,6 +201,7 @@ async function getLoadedModel(
   const modelAlloc = allocBytes(ex, modelBytes);
   const vadAlloc = allocBytes(ex, vadBytes);
   const errPtr = ex.tinyasr_alloc(256);
+  new Uint8Array(ex.memory.buffer)[errPtr] = 0;
   try {
     const ptr = ex.tinyasr_load(
       modelAlloc[0],
@@ -210,9 +211,9 @@ async function getLoadedModel(
       errPtr,
       256,
     );
-    const errMsg = readCString(new Uint8Array(ex.memory.buffer), errPtr);
-    if (!ptr || errMsg) {
-      throw new Error(errMsg || 'Failed to initialize TinyASR model.');
+    if (!ptr) {
+      const errMsg = readCString(new Uint8Array(ex.memory.buffer), errPtr);
+      throw new Error(errMsg || 'Failed to initialize speech recognition model.');
     }
     loadedModels.set(langKey, ptr);
     return ptr;
@@ -367,12 +368,13 @@ export async function transcribePcm16k(
 
   const langAlloc = allocCString(ex, options.language);
   const errPtr = ex.tinyasr_alloc(512);
+  new Uint8Array(ex.memory.buffer)[errPtr] = 0;
   let fileCtx = 0;
   try {
     fileCtx = ex.tinyasr_file_new(modelPtr, langAlloc[0], BEAM_SIZE, errPtr, 512);
-    const errMsg = readCString(new Uint8Array(ex.memory.buffer), errPtr);
-    if (!fileCtx || errMsg) {
-      throw new Error(errMsg || 'Failed to start TinyASR transcription session.');
+    if (!fileCtx) {
+      const errMsg = readCString(new Uint8Array(ex.memory.buffer), errPtr);
+      throw new Error(errMsg || 'Failed to start transcription session.');
     }
   } finally {
     freeAlloc(ex, langAlloc);
@@ -441,6 +443,7 @@ export async function createLiveTinyAsrSession(
   const modelPtr = await getLoadedModel(ex, language, options?.signal, options?.onProgress);
   const langAlloc = allocCString(ex, language);
   const errPtr = ex.tinyasr_alloc(512);
+  new Uint8Array(ex.memory.buffer)[errPtr] = 0;
   let sessionPtr = 0;
   try {
     sessionPtr = ex.tinyasr_session_new(
@@ -452,9 +455,9 @@ export async function createLiveTinyAsrSession(
       errPtr,
       512,
     );
-    const errMsg = readCString(new Uint8Array(ex.memory.buffer), errPtr);
-    if (!sessionPtr || errMsg) {
-      throw new Error(errMsg || 'Failed to start live TinyASR session.');
+    if (!sessionPtr) {
+      const errMsg = readCString(new Uint8Array(ex.memory.buffer), errPtr);
+      throw new Error(errMsg || 'Failed to start live speech session.');
     }
   } finally {
     freeAlloc(ex, langAlloc);

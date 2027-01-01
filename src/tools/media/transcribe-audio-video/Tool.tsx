@@ -25,7 +25,7 @@ export default function TranscribeAudioVideo() {
         const [
           { decodeAudio, probeDuration },
           { downmixAndResampleTo16k, transcribePcm16k },
-          { throwIfAborted },
+          { ToolError, throwIfAborted },
           { resolveTranscriptOutput },
         ] = await Promise.all([
           import('@/engines/audio-buffer'),
@@ -35,27 +35,34 @@ export default function TranscribeAudioVideo() {
         ]);
 
         const plan = resolveTranscriptOutput(file.name, options);
-        const duration = await probeDuration(file);
-        const decoded = await decodeAudio(file, { expectedSeconds: duration, signal });
-        throwIfAborted(signal);
+        try {
+          const duration = await probeDuration(file);
+          const decoded = await decodeAudio(file, { expectedSeconds: duration, signal });
+          throwIfAborted(signal);
 
-        const pcm16k = downmixAndResampleTo16k(decoded.channels, decoded.sampleRate);
-        throwIfAborted(signal);
+          const pcm16k = downmixAndResampleTo16k(decoded.channels, decoded.sampleRate);
+          throwIfAborted(signal);
 
-        const result = await transcribePcm16k(pcm16k, {
-          language: plan.language,
-          signal,
-          onProgress: (fraction, stage) =>
-            progress(fraction, stage === 'loading' ? s.loadingModel : s.transcribing),
-        });
+          const result = await transcribePcm16k(pcm16k, {
+            language: plan.language,
+            signal,
+            onProgress: (fraction, stage) =>
+              progress(fraction, stage === 'loading' ? s.loadingModel : s.transcribing),
+          });
 
-        const content =
-          plan.format === 'srt' ? result.srt : plan.format === 'vtt' ? result.vtt : result.text;
+          const content =
+            plan.format === 'srt' ? result.srt : plan.format === 'vtt' ? result.vtt : result.text;
 
-        return {
-          name: plan.outName,
-          blob: new Blob([content], { type: plan.mimeType }),
-        };
+          return {
+            name: plan.outName,
+            blob: new Blob([content], { type: plan.mimeType }),
+          };
+        } catch (err) {
+          if (err instanceof ToolError || (err instanceof Error && err.name === 'AbortError')) {
+            throw err;
+          }
+          throw new ToolError(err instanceof Error ? err.message : String(err));
+        }
       }}
     />
   );

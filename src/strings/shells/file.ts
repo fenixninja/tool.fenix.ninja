@@ -58,11 +58,11 @@ export const s = defineStrings('shells/file', {
       : `Finished: ${pluralize(done, 'file')} done`,
   announceResult: 'Finished. The result is ready to download.',
 
-  // Inline TinyASR transcription & optional translation
-  transcribeToggle: 'Transcribe / Translate (TinyASR)',
+  // Inline speech transcription & optional translation
+  transcribeToggle: 'Transcribe / Translate',
   transcribeAction: 'Transcribe',
   transcribingStage: 'Transcribing locally…',
-  loadingModelStage: 'Loading TinyASR model (~35 MB)…',
+  loadingModelStage: 'Loading speech model (~35 MB)…',
   translatingStage: 'Translating transcript (BYOK)…',
   transcribeLangLabel: 'Audio language',
   translateTargetLabel: 'Translate to',

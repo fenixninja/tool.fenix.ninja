@@ -5,9 +5,9 @@ export default defineTool({
   category: 'media',
   title: 'Transcribe Audio & Video',
   description:
-    'Transcribe speech from audio and video files locally in your browser using TinyASR WebAssembly, and export plain text, SRT, or WebVTT subtitles.',
+    'Transcribe speech from audio and video files locally in your browser, and export plain text, SRT, or WebVTT subtitles.',
   intro:
-    'Drop an audio or video file and transcribe spoken words directly on your device with TinyASR WebAssembly. Nothing is uploaded: your browser decodes the soundtrack to 16 kHz mono and runs the quantized speech model locally.\n\nChoose plain text (.txt), SubRip (.srt), or WebVTT (.vtt) subtitles. The first run downloads the selected ~35 MB language pack from Hugging Face and caches it in your browser.',
+    'Drop an audio or video file and transcribe spoken words directly on your device. Nothing is uploaded: your browser decodes the soundtrack to 16 kHz mono and runs the quantized speech model locally.\n\nChoose plain text (.txt), SubRip (.srt), or WebVTT (.vtt) subtitles. The first run downloads the selected ~35 MB language pack and caches it in your browser.',
   keywords: [
     'transcribe audio',
     'transcribe video',
@@ -17,7 +17,6 @@ export default defineTool({
     'generate subtitles',
     'srt generator',
     'vtt subtitles',
-    'tinyasr',
     'offline transcription',
   ],
   related: [
@@ -30,13 +29,13 @@ export default defineTool({
   flags: { needsWorker: true },
   howItWorks: [
     'Your browser decodes the audio or video soundtrack locally and resamples it to 16 kHz mono PCM.',
-    'TinyASR WebAssembly (with Silero VAD) downloads and caches the quantized language model in your browser on first use.',
+    'On first use, your browser downloads and caches the quantized language model locally.',
     'Spoken segments and word timestamps are formatted into plain text, SRT, or WebVTT subtitles ready to copy or download.',
   ],
   faq: [
     {
       q: 'Does my audio or video get uploaded anywhere?',
-      a: 'No. Decoding and transcription run entirely inside your browser via WebAssembly. Only the public language model (~30–38 MB) is fetched once from Hugging Face and cached locally.',
+      a: 'No. Decoding and transcription run entirely inside your browser via WebAssembly. Only the public language pack (~30–38 MB) is fetched once and cached locally.',
     },
     {
       q: 'Which formats are supported?',
