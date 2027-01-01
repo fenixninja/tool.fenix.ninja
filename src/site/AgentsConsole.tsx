@@ -789,9 +789,11 @@ export function AgentsConsole() {
                 </div>
               );
             })()}
-          {manualExec?.note ? (
-            <p className="mt-2 text-xs text-ink-soft">{manualExec.note}</p>
-          ) : null}
+          {(() => {
+            const note =
+              manualExec?.note ?? (!manualExec?.execution ? result.executionNote : undefined);
+            return note ? <p className="mt-2 text-xs text-ink-soft">{note}</p> : null;
+          })()}
           {result.matches.length > 0 ? (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {result.matches.map((m) => (
