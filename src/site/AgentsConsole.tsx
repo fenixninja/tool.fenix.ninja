@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { code } from '@/lib/strings';
 import { s } from '@/strings/site/agents';
 import { give } from './file-inbox';
@@ -117,6 +117,55 @@ async function fileToBase64(file: File): Promise<string> {
     binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
   }
   return btoa(binary);
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function AttachedFilePreview({ file, onRemove }: { file: File; onRemove: () => void }) {
+  const thumbUrl = useMemo(
+    () => (file.type.startsWith('image/') ? URL.createObjectURL(file) : null),
+    [file],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+    };
+  }, [thumbUrl]);
+
+  return (
+    <li className="flex items-center gap-2.5 rounded-lg border border-line bg-surface p-2 text-xs text-ink">
+      {thumbUrl ? (
+        <img
+          src={thumbUrl}
+          alt={file.name}
+          className="size-10 shrink-0 rounded border border-line object-cover"
+        />
+      ) : (
+        <span className="flex size-10 shrink-0 items-center justify-center rounded border border-line bg-sunken font-mono text-[10px] font-semibold text-ink-soft uppercase">
+          {(file.name.split('.').pop() || 'FILE').slice(0, 4)}
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-mono font-medium text-ink">{file.name}</div>
+        <div className="truncate text-[11px] text-ink-soft">
+          {formatFileSize(file.size)} · {file.type || code`application/octet-stream`}
+        </div>
+      </div>
+      <button
+        type="button"
+        aria-label={`${s.removeFile} ${file.name}`}
+        onClick={onRemove}
+        className="shrink-0 rounded px-1.5 py-0.5 text-ink-soft hover:bg-sunken hover:text-ink"
+      >
+        ×
+      </button>
+    </li>
+  );
 }
 
 function base64ToBlobUrl(base64: string, mimeType: string): string {
@@ -558,9 +607,23 @@ export function AgentsConsole() {
           />
         </label>
 
-        <div className="mt-3 rounded-lg border border-dashed border-line-strong bg-canvas p-3">
+        <div
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            handleAddFiles(e.dataTransfer.files);
+          }}
+          className="mt-3 rounded-lg border border-dashed border-line-strong bg-canvas p-3"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium text-ink">{s.attachFilesLabel}</span>
+            <div>
+              <span className="text-xs font-medium text-ink">{s.attachFilesLabel}</span>
+              <p className="text-[11px] text-ink-soft">
+                {attachedFiles.length > 0
+                  ? s.attachedCount(attachedFiles.length)
+                  : s.attachFilesDropHint}
+              </p>
+            </div>
             <input
               ref={fileInputRef}
               type="file"
@@ -571,31 +634,33 @@ export function AgentsConsole() {
                 e.target.value = '';
               }}
             />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="h-8 rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:border-accent-line hover:bg-accent-soft"
-            >
-              {s.attachFilesButton}
-            </button>
+            <div className="flex items-center gap-2">
+              {attachedFiles.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setAttachedFiles([])}
+                  className="h-8 rounded-lg border border-line bg-surface px-2.5 text-xs text-ink-soft hover:text-ink"
+                >
+                  {s.clearFiles}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="h-8 rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:border-accent-line hover:bg-accent-soft"
+              >
+                {s.attachFilesButton}
+              </button>
+            </div>
           </div>
           {attachedFiles.length > 0 ? (
-            <ul className="mt-2.5 flex flex-wrap gap-2">
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
               {attachedFiles.map((f, idx) => (
-                <li
-                  key={`${f.name}-${idx}`}
-                  className="flex items-center gap-2 rounded-md border border-line bg-surface px-2.5 py-1 text-xs text-ink"
-                >
-                  <span className="max-w-[14rem] truncate font-mono">{f.name}</span>
-                  <button
-                    type="button"
-                    aria-label={`${s.removeFile} ${f.name}`}
-                    onClick={() => setAttachedFiles((prev) => prev.filter((_, i) => i !== idx))}
-                    className="text-ink-soft hover:text-ink"
-                  >
-                    ×
-                  </button>
-                </li>
+                <AttachedFilePreview
+                  key={`${f.name}-${f.size}-${idx}`}
+                  file={f}
+                  onRemove={() => setAttachedFiles((prev) => prev.filter((_, i) => i !== idx))}
+                />
               ))}
             </ul>
           ) : null}
