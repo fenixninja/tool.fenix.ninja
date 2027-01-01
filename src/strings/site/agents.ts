@@ -57,6 +57,8 @@ export const s = defineStrings('site/agents', {
   statusLocal: 'Local',
   statusByok: 'BYOK',
   resultHeading: '3. Matched Tools & Verified Action Plan',
+  byokFallbackWarning: (reason: string) =>
+    `BYOK LLM call failed (${reason}) — fell back to deterministic-local-v1.`,
   openTool: 'Open tool',
   inspectorTitle: 'Open Agentic Inspector',
   closeInspector: 'Close',

@@ -442,7 +442,14 @@ export class OpenAgenticRuntime {
   async runWorkflow(query, options = {}) {
     const startTotal = performance.now();
     const slyDataKeys = Object.keys(options.slyData || {});
-    const manifest = this.manifest || (await this.discover());
+    let manifest = this.manifest;
+    if (!manifest) {
+      try {
+        manifest = await this.discover();
+      } catch {
+        manifest = { limits: { max_steps: 12 } };
+      }
+    }
     const maxSteps = Math.min(manifest?.limits?.max_steps || 12, 16);
 
     // Step 1: Coordinator
@@ -489,6 +496,7 @@ export class OpenAgenticRuntime {
 
     let summary = defaultSummary;
     let usedByok = false;
+    let byokError = '';
     if (this.providerConfig.provider !== 'deterministic' && primary) {
       try {
         const sys =
@@ -500,8 +508,9 @@ export class OpenAgenticRuntime {
           usedByok = true;
         }
       } catch (err) {
+        byokError = err instanceof Error ? err.message : String(err);
         this._record('llm.fallback', this.providerConfig.model, 'WARN', 1, {
-          reason: err instanceof Error ? err.message : String(err),
+          reason: byokError,
         });
       }
     }
@@ -512,6 +521,7 @@ export class OpenAgenticRuntime {
       provider: this.providerConfig.provider,
       model: this.providerConfig.model,
       usedByok,
+      byokError,
       durationMs: Math.round(performance.now() - startTotal),
       matches,
       primary,

@@ -57,6 +57,7 @@ type WorkflowResult = {
   provider: string;
   model: string;
   usedByok: boolean;
+  byokError?: string;
   durationMs: number;
   matches: WorkflowMatch[];
   primary: WorkflowMatch | null;
@@ -498,6 +499,11 @@ export function AgentsConsole() {
       {result ? (
         <section className="rounded-xl border border-line bg-surface p-5">
           <h2 className="text-base font-semibold text-ink">{s.resultHeading}</h2>
+          {result.byokError ? (
+            <p className="border-warn-line mt-2 rounded-lg border bg-warn-soft px-3 py-2 text-xs text-ink">
+              {s.byokFallbackWarning(result.byokError)}
+            </p>
+          ) : null}
           <p className="mt-2 text-sm leading-relaxed text-ink">{result.summary}</p>
           {result.matches.length > 0 ? (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
