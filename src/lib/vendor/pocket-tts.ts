@@ -398,9 +398,25 @@ async function cloneVoiceStateFromAudio(
   const state = createInitialState(engine.bundle.flow_lm_state_manifest);
   const seqName = engine.flowMain.inputNames[0] ?? 'sequence';
   const textName = engine.flowMain.inputNames[1] ?? 'text_embeddings';
+  let combinedVoice = voiceEmb;
+  if (
+    engine.bundle.insert_bos_before_voice &&
+    engine.bosVoice.length === engine.bundle.conditioning_dim
+  ) {
+    const voiceData = voiceEmb.data as Float32Array;
+    const voiceFrames = voiceEmb.dims[1] ?? 0;
+    const merged = new Float32Array(engine.bosVoice.length + voiceData.length);
+    merged.set(engine.bosVoice, 0);
+    merged.set(voiceData, engine.bosVoice.length);
+    combinedVoice = new ort.Tensor('float32', merged, [
+      1,
+      1 + voiceFrames,
+      engine.bundle.conditioning_dim,
+    ]);
+  }
   const feeds: Record<string, ort.Tensor> = {
     [seqName]: new ort.Tensor('float32', new Float32Array(0), [1, 0, engine.bundle.latent_dim]),
-    [textName]: voiceEmb,
+    [textName]: combinedVoice,
   };
   for (const [k, v] of state.entries()) feeds[k] = v;
   const res = await engine.flowMain.run(feeds);
@@ -515,6 +531,7 @@ export async function synthesizeSpanishSpeech(
   const temp = options?.temperature ?? 0.7;
   let currentLatent = new Float32Array(latentDim).fill(Number.NaN);
   const maxFrames = Math.min(350, Math.max(40, ids.length * 8));
+  let eosFrame: number | null = null;
 
   for (let frame = 0; frame < maxFrames; frame += 1) {
     options?.signal?.throwIfAborted();
@@ -536,7 +553,10 @@ export async function synthesizeSpanishSpeech(
     const conditioning = stepRes[engine.flowMain.outputNames[0]!]!;
     const eosTensor = stepRes[engine.flowMain.outputNames[1]!];
     const eosVal = eosTensor ? Number((eosTensor.data as Float32Array)[0] ?? -10) : -10;
-    if (frame > 4 && eosVal > -4.0) break;
+    if (frame > 4 && eosVal > -4.0 && eosFrame === null) {
+      eosFrame = frame;
+    }
+    if (eosFrame !== null && frame >= eosFrame + 3) break;
 
     const noise = sampleGaussian(latentDim, Math.sqrt(temp));
     const flowFeeds: Record<string, ort.Tensor> = {
@@ -554,8 +574,12 @@ export async function synthesizeSpanishSpeech(
       [engine.flowHead.inputNames[3] ?? 'x']: new ort.Tensor('float32', noise, [1, latentDim]),
     };
     const flowRes = await engine.flowHead.run(flowFeeds);
-    const latentTensor = flowRes[engine.flowHead.outputNames[0]!]!;
-    currentLatent = new Float32Array(latentTensor.data as Float32Array);
+    const flowDir = flowRes[engine.flowHead.outputNames[0]!]!.data as Float32Array;
+    const nextLatent = new Float32Array(latentDim);
+    for (let i = 0; i < latentDim; i += 1) {
+      nextLatent[i] = (noise[i] ?? 0) + (flowDir[i] ?? 0);
+    }
+    currentLatent = nextLatent;
 
     const mimiFeeds: Record<string, ort.Tensor> = {
       [engine.mimiDec.inputNames[0] ?? 'latent']: new ort.Tensor('float32', currentLatent, [
