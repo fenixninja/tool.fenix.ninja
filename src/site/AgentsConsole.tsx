@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { code } from '@/lib/strings';
 import { s } from '@/strings/site/agents';
+import { give } from './file-inbox';
 import { Link } from './Link';
 
 type ProviderId =
@@ -43,6 +44,21 @@ type ValidationReport = {
   checks: { id: string; label: string; ok: boolean; detail?: string }[];
 };
 
+type ExecutionOutputFile = {
+  name: string;
+  mimeType: string;
+  size: number;
+  base64: string;
+};
+
+type ToolExecutionResult = {
+  ok: true;
+  tier: 'isomorphic' | 'worker-wasm';
+  data: unknown;
+  outputs?: ExecutionOutputFile[];
+  textSummary?: string;
+};
+
 type WorkflowMatch = {
   id: string;
   title: string;
@@ -61,6 +77,8 @@ type WorkflowResult = {
   durationMs: number;
   matches: WorkflowMatch[];
   primary: WorkflowMatch | null;
+  execution?: ToolExecutionResult | null;
+  executionNote?: string;
   summary: string;
   privacy: { slyDataPolicy: string; redactedKeys: string[] };
 };
@@ -69,9 +87,19 @@ type RuntimeHandle = {
   discover: (url?: string) => Promise<unknown>;
   validateManifest: (url?: string) => Promise<ValidationReport>;
   listAgents: () => Promise<unknown[]>;
+  setToolExecutor: (
+    fn: (
+      toolId: string,
+      input: { text?: string; rawFiles?: File[]; options?: Record<string, unknown> },
+    ) => Promise<ToolExecutionResult>,
+  ) => void;
+  executeTool: (
+    toolId: string,
+    input?: { text?: string; rawFiles?: File[]; options?: Record<string, unknown> },
+  ) => Promise<ToolExecutionResult>;
   runWorkflow: (
     query: string,
-    options?: { slyData?: Record<string, string> },
+    options?: { text?: string; files?: File[]; slyData?: Record<string, string> },
   ) => Promise<WorkflowResult>;
   getTrace: () => TraceEntry[];
   clearTrace: () => void;
@@ -80,6 +108,25 @@ type RuntimeHandle = {
   clearProviderConfig: () => ProviderConfigView;
   subscribe: (fn: () => void) => () => void;
 };
+
+async function fileToBase64(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function base64ToBlobUrl(base64: string, mimeType: string): string {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return URL.createObjectURL(new Blob([bytes], { type: mimeType || 'application/octet-stream' }));
+}
 
 type RuntimeModule = {
   PROVIDER_PRESETS: Record<ProviderId, ProviderPreset>;
@@ -132,9 +179,17 @@ export function AgentsConsole() {
   const [settingsMsg, setSettingsMsg] = useState('');
 
   const [query, setQuery] = useState(PRESETS[0]?.query ?? s.presetPdfQuery);
+  const [inputText, setInputText] = useState('');
+  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [attachSlyData, setAttachSlyData] = useState(true);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<WorkflowResult | null>(null);
+  const [manualExec, setManualExec] = useState<{
+    toolTitle: string;
+    execution?: ToolExecutionResult;
+    note?: string;
+  } | null>(null);
   const [error, setError] = useState('');
 
   const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -152,6 +207,23 @@ export function AgentsConsole() {
     void (import(/* webpackIgnore: true */ runtimeUrl) as Promise<RuntimeModule>).then((mod) => {
       if (!mounted) return;
       const rt = mod.attachOpenAgenticWebBridge();
+      rt.setToolExecutor(async (toolId, input) => {
+        const { dispatchTool } = await import('@/oaw/dispatchers');
+        const rawFiles = Array.isArray(input.rawFiles) ? input.rawFiles : [];
+        const encodedFiles = await Promise.all(
+          rawFiles.map(async (f) => ({
+            name: f.name,
+            mimeType: f.type || 'application/octet-stream',
+            base64: await fileToBase64(f),
+          })),
+        );
+        return dispatchTool(toolId, {
+          text: input.text,
+          file: encodedFiles[0],
+          files: encodedFiles.length > 0 ? encodedFiles : undefined,
+          options: input.options,
+        });
+      });
       setPresets(mod.PROVIDER_PRESETS);
       setRuntime(rt);
       const cfg = rt.getProviderConfig(true);
@@ -203,8 +275,11 @@ export function AgentsConsole() {
     if (!runtime || !query.trim()) return;
     setRunning(true);
     setError('');
+    setManualExec(null);
     try {
       const res = await runtime.runWorkflow(query.trim(), {
+        text: inputText || undefined,
+        files: attachedFiles,
         slyData: attachSlyData
           ? { visitorEmail: 'demo@example.invalid', sessionToken: 'sec_demo' }
           : {},
@@ -215,6 +290,28 @@ export function AgentsConsole() {
     } finally {
       setRunning(false);
     }
+  }
+
+  async function handleRunSingleTool(m: WorkflowMatch) {
+    if (!runtime) return;
+    setManualExec(null);
+    try {
+      const exec = await runtime.executeTool(m.id, {
+        text: inputText.trim() ? inputText : attachedFiles.length === 0 ? query : undefined,
+        rawFiles: attachedFiles,
+      });
+      setManualExec({ toolTitle: m.title, execution: exec });
+    } catch (err) {
+      setManualExec({
+        toolTitle: m.title,
+        note: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  function handleAddFiles(fileList: FileList | null) {
+    if (!fileList || fileList.length === 0) return;
+    setAttachedFiles((prev) => [...prev, ...Array.from(fileList)]);
   }
 
   async function handleValidate(targetUrl = manifestUrl) {
@@ -440,6 +537,60 @@ export function AgentsConsole() {
           />
         </label>
 
+        <label className="mt-3 flex flex-col gap-1.5">
+          <span className="text-xs font-medium text-ink">{s.inputTextLabel}</span>
+          <textarea
+            rows={2}
+            value={inputText}
+            onChange={(e) => setInputText(e.target.value)}
+            placeholder={s.inputTextPlaceholder}
+            className="w-full rounded-lg border border-line-strong bg-canvas p-2.5 font-mono text-xs text-ink"
+          />
+        </label>
+
+        <div className="mt-3 rounded-lg border border-dashed border-line-strong bg-canvas p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-ink">{s.attachFilesLabel}</span>
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                handleAddFiles(e.target.files);
+                e.target.value = '';
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="h-8 rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:border-accent-line hover:bg-accent-soft"
+            >
+              {s.attachFilesButton}
+            </button>
+          </div>
+          {attachedFiles.length > 0 ? (
+            <ul className="mt-2.5 flex flex-wrap gap-2">
+              {attachedFiles.map((f, idx) => (
+                <li
+                  key={`${f.name}-${idx}`}
+                  className="flex items-center gap-2 rounded-md border border-line bg-surface px-2.5 py-1 text-xs text-ink"
+                >
+                  <span className="max-w-[14rem] truncate font-mono">{f.name}</span>
+                  <button
+                    type="button"
+                    aria-label={`${s.removeFile} ${f.name}`}
+                    onClick={() => setAttachedFiles((prev) => prev.filter((_, i) => i !== idx))}
+                    className="text-ink-soft hover:text-ink"
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+
         <label className="mt-3 flex items-center gap-2 text-xs text-ink-soft">
           <input
             type="checkbox"
@@ -505,6 +656,63 @@ export function AgentsConsole() {
             </p>
           ) : null}
           <p className="mt-2 text-sm leading-relaxed text-ink">{result.summary}</p>
+          {(manualExec?.execution || result.execution) &&
+            (() => {
+              const exec = manualExec?.execution ?? result.execution;
+              if (!exec) return null;
+              return (
+                <div className="mt-4 rounded-lg border border-line bg-canvas p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xs font-semibold text-ink uppercase">
+                      {s.executionHeading}
+                      {manualExec?.toolTitle ? ` · ${manualExec.toolTitle}` : ''}
+                    </h3>
+                    <span className="font-mono text-[11px] text-ink-soft">{exec.tier}</span>
+                  </div>
+                  {exec.textSummary ? (
+                    <p className="mt-2 text-xs text-ink">{exec.textSummary}</p>
+                  ) : null}
+                  {exec.data !== undefined ? (
+                    <pre className="mt-2 max-h-48 overflow-auto rounded border border-line bg-surface p-2.5 font-mono text-[11px] text-ink">
+                      {typeof exec.data === 'string'
+                        ? exec.data
+                        : JSON.stringify(exec.data, null, 2)}
+                    </pre>
+                  ) : null}
+                  {exec.outputs && exec.outputs.length > 0 ? (
+                    <div className="mt-3 flex flex-wrap gap-3">
+                      {exec.outputs.map((out, i) => {
+                        const href = base64ToBlobUrl(out.base64, out.mimeType);
+                        return (
+                          <div
+                            key={`${out.name}-${i}`}
+                            className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-2.5"
+                          >
+                            {out.mimeType.startsWith('image/') ? (
+                              <img
+                                src={href}
+                                alt={out.name}
+                                className="max-h-36 rounded object-contain"
+                              />
+                            ) : null}
+                            <a
+                              href={href}
+                              download={out.name}
+                              className="text-xs font-medium text-accent-text underline underline-offset-2"
+                            >
+                              {s.downloadOutput}: {out.name}
+                            </a>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })()}
+          {manualExec?.note ? (
+            <p className="mt-2 text-xs text-ink-soft">{manualExec.note}</p>
+          ) : null}
           {result.matches.length > 0 ? (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {result.matches.map((m) => (
@@ -516,12 +724,26 @@ export function AgentsConsole() {
                     <div className="truncate text-sm font-semibold text-ink">{m.title}</div>
                     <div className="truncate text-xs text-ink-soft">{m.description}</div>
                   </div>
-                  <Link
-                    href={m.url}
-                    className="shrink-0 rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:border-accent-line hover:bg-accent-soft"
-                  >
-                    {s.openTool}
-                  </Link>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleRunSingleTool(m)}
+                      className="rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-ink hover:border-accent-line hover:bg-accent-soft"
+                    >
+                      {s.runToolNow}
+                    </button>
+                    <Link
+                      href={m.url}
+                      onClick={() => {
+                        if (attachedFiles.length > 0) {
+                          give({ files: attachedFiles, source: 'drop' });
+                        }
+                      }}
+                      className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:border-accent-line hover:bg-accent-soft"
+                    >
+                      {attachedFiles.length > 0 ? s.openWithFiles : s.openTool}
+                    </Link>
+                  </div>
                 </div>
               ))}
             </div>

@@ -93,6 +93,40 @@ export class OpenAgenticRuntime {
     this.manifest = null;
     this.providerConfig = this._loadProviderConfig();
     this._seq = 0;
+    this._toolExecutor = null;
+  }
+
+  setToolExecutor(fn) {
+    this._toolExecutor = typeof fn === 'function' ? fn : null;
+  }
+
+  async executeTool(toolId, input = {}) {
+    if (!this._toolExecutor) {
+      throw new Error('No in-browser tool executor registered.');
+    }
+    const start = performance.now();
+    try {
+      const res = await this._toolExecutor(toolId, input);
+      this._record('tool.execute', toolId, 'OK', performance.now() - start, {
+        tier: res?.tier || 'unknown',
+        outputs: Array.isArray(res?.outputs) ? res.outputs.length : 0,
+      });
+      return res;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const code = err && typeof err === 'object' && 'code' in err ? err.code : 'execution_error';
+      this._record(
+        'tool.execute',
+        toolId,
+        code === 'browser_only_tier_c' ? 'INFO' : 'WARN',
+        performance.now() - start,
+        {
+          code,
+          reason: message,
+        },
+      );
+      throw err;
+    }
   }
 
   _loadProviderConfig() {
@@ -332,7 +366,7 @@ export class OpenAgenticRuntime {
     return report;
   }
 
-  async _searchTools(query) {
+  async _searchTools(query, files = []) {
     const res = await fetch('/search-index.json');
     if (!res.ok) throw new Error(`Failed to load /search-index.json (${res.status})`);
     const idx = await res.json();
@@ -341,6 +375,43 @@ export class OpenAgenticRuntime {
       .toLowerCase()
       .split(/[^a-z0-9]+/)
       .filter((t) => t.length >= 2);
+
+    const fileTypes = new Set(
+      (files || []).map((f) => String(f?.type || f?.mimeType || '').toLowerCase()).filter(Boolean),
+    );
+    const fileExts = new Set(
+      (files || [])
+        .map((f) => {
+          const name = String(f?.name || '');
+          const dot = name.lastIndexOf('.');
+          return dot >= 0 ? name.slice(dot + 1).toLowerCase() : '';
+        })
+        .filter(Boolean),
+    );
+
+    const fileBoost = new Set();
+    if (fileTypes.size > 0 || fileExts.size > 0) {
+      try {
+        const fiRes = await fetch('/file-index.json');
+        if (fiRes.ok) {
+          const fi = await fiRes.json();
+          for (const row of Array.isArray(fi.tools) ? fi.tools : []) {
+            const id = String(row[0] || '');
+            const kinds = Array.isArray(row[5]) ? row[5].map((k) => String(k).toLowerCase()) : [];
+            const exts = Array.isArray(row[6]) ? row[6].map((e) => String(e).toLowerCase()) : [];
+            const typeMatch = [...fileTypes].some(
+              (t) =>
+                kinds.includes(t) ||
+                kinds.some((k) => k.endsWith('/*') && t.startsWith(k.slice(0, -1))),
+            );
+            const extMatch = [...fileExts].some((e) => exts.includes(e));
+            if (typeMatch || extMatch) fileBoost.add(id);
+          }
+        }
+      } catch {
+        // Ignore file-index fetch errors.
+      }
+    }
 
     const scored = [];
     for (const row of rows) {
@@ -354,8 +425,16 @@ export class OpenAgenticRuntime {
         else if (id.toLowerCase().includes(tok)) score += 3;
         else if (hay.includes(tok)) score += 1;
       }
+      if (fileBoost.has(id)) score += tokens.length > 0 ? 5 : 2;
       if (score > 0) {
-        scored.push({ id, title, description: desc, url: `/${id}/`, score });
+        scored.push({
+          id,
+          title,
+          description: desc,
+          url: `/${id}/`,
+          score,
+          acceptsAttached: fileBoost.has(id),
+        });
       }
     }
     scored.sort((a, b) => b.score - a.score);
@@ -463,10 +542,12 @@ export class OpenAgenticRuntime {
 
     // Step 2: Tool Researcher
     const t2 = performance.now();
-    const matches = await this._searchTools(query);
+    const attachedFiles = Array.isArray(options.files) ? options.files : [];
+    const matches = await this._searchTools(query, attachedFiles);
     this._record('agent.research', 'tool_researcher', 'OK', performance.now() - t2, {
       matched_count: matches.length,
       top_tool: matches[0]?.id || null,
+      attached_files: attachedFiles.length,
     });
 
     // Step 3: Schema & Privacy Verifier
@@ -488,10 +569,31 @@ export class OpenAgenticRuntime {
       leaked_keys: 0,
     });
 
-    // Step 4: Action Synthesizer (deterministic + optional BYOK narrative)
+    // Step 4: Action Synthesizer (execute in-browser if Tier A/B + optional BYOK narrative)
     const t4 = performance.now();
+    let execution = null;
+    let executionNote = '';
+    if (primary && this._toolExecutor) {
+      try {
+        const textInput =
+          typeof options.text === 'string' && options.text.trim()
+            ? options.text
+            : attachedFiles.length === 0
+              ? query
+              : undefined;
+        execution = await this.executeTool(primary.id, {
+          text: textInput,
+          rawFiles: attachedFiles,
+        });
+      } catch (err) {
+        executionNote = err instanceof Error ? err.message : String(err);
+      }
+    }
+
     const defaultSummary = primary
-      ? `Matched ${matches.length} browser-local tool(s). Primary recommendation: ${primary.title} (${primary.url}) — ${primary.description}. Ready for direct browser execution via WebMCP or interactive UI with zero server upload.`
+      ? execution
+        ? `Executed ${primary.title} (${primary.url}) locally in your browser.${execution.textSummary ? ` ${execution.textSummary}` : ''}`
+        : `Matched ${matches.length} browser-local tool(s). Primary recommendation: ${primary.title} (${primary.url}) — ${primary.description}.${executionNote ? ` (${executionNote})` : ''}`
       : `No exact tool match found for "${query}". Try keywords like pdf, image, json, resize, compress, or hash.`;
 
     let summary = defaultSummary;
@@ -500,8 +602,13 @@ export class OpenAgenticRuntime {
     if (this.providerConfig.provider !== 'deterministic' && primary) {
       try {
         const sys =
-          'You are Action Synthesizer for tool.fenix.ninja. Summarize the matched browser tools concisely in 2-3 sentences using only the verified tool facts provided.';
-        const usr = `User task: ${query}\nMatched tools: ${matches.map((m) => `${m.title} (${m.url}): ${m.description}`).join('; ')}`;
+          'You are Action Synthesizer for tool.fenix.ninja. Summarize the matched browser tools and any real execution result concisely in 2-3 sentences using only the verified facts provided.';
+        const execSnippet = execution
+          ? `\nExecution output: ${execution.textSummary || JSON.stringify(execution.data).slice(0, 400)}`
+          : executionNote
+            ? `\nExecution note: ${executionNote}`
+            : '';
+        const usr = `User task: ${query}\nMatched tools: ${matches.map((m) => `${m.title} (${m.url}): ${m.description}`).join('; ')}${execSnippet}`;
         const llmText = await this._callByokLlm(sys, usr);
         if (llmText) {
           summary = llmText;
@@ -526,6 +633,8 @@ export class OpenAgenticRuntime {
       matches,
       primary,
       primarySchema,
+      execution,
+      executionNote,
       summary,
       privacy: {
         slyDataPolicy: 'deny-cross-site',
@@ -548,6 +657,7 @@ export function attachOpenAgenticWebBridge(runtime = new OpenAgenticRuntime()) {
       validateManifest: (url) => runtime.validateManifest(url),
       listAgents: () => runtime.listAgents(),
       runWorkflow: (query, options) => runtime.runWorkflow(query, options),
+      executeTool: (toolId, input) => runtime.executeTool(toolId, input),
       getTrace: () => runtime.getTrace(),
       clearTrace: () => runtime.clearTrace(),
       getProviderConfig: (includeSecret) => runtime.getProviderConfig(includeSecret),
