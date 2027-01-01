@@ -1,6 +1,7 @@
 # Install-time build scripts are denied unless listed as `true` here.
 allowBuilds:
   # postinstall only prints a funding banner
+  protobufjs: false
   tesseract.js: false
 
 # Record where every tarball comes from, next to its integrity hash.
