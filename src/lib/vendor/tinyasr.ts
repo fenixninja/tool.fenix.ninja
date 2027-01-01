@@ -17,6 +17,8 @@ export type TinyAsrWord = {
 export type TinyAsrSessionEvent = {
   type: string;
   words?: TinyAsrWord[];
+  open?: TinyAsrWord[];
+  tail?: TinyAsrWord[];
 };
 
 type ModelEntry = {

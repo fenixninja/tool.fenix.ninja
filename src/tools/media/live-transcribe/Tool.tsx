@@ -8,8 +8,8 @@ import {
   wordsToPlainText,
   wordsToSrt,
   type TinyAsrSessionEvent,
-  type TinyAsrWord,
 } from '@/lib/vendor/tinyasr';
+import { applyLiveEvents, type LiveTranscriptState } from './logic';
 import { s } from './strings';
 
 const WORKLET_CODE = `class TinyAsrResampler extends AudioWorkletProcessor {
@@ -70,8 +70,11 @@ export default function LiveTranscribe() {
   const [rawMic, setRawMic] = useState(true);
   const [status, setStatus] = useState<'idle' | 'loading' | 'listening' | 'stopped'>('idle');
   const [error, setError] = useState('');
-  const [committedWords, setCommittedWords] = useState<TinyAsrWord[]>([]);
-  const [liveWords, setLiveWords] = useState<TinyAsrWord[]>([]);
+  const [transcriptState, setTranscriptState] = useState<LiveTranscriptState>({
+    committed: [],
+    open: [],
+    tail: [],
+  });
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -95,21 +98,14 @@ export default function LiveTranscribe() {
   }, [audioUrl]);
 
   const applyEvents = (events: TinyAsrSessionEvent[]) => {
-    for (const ev of events) {
-      if (ev.type === 'commit' && Array.isArray(ev.words)) {
-        const words = ev.words;
-        setCommittedWords((prev) => [...prev, ...words]);
-        setLiveWords([]);
-      } else if ((ev.type === 'open' || ev.type === 'tail') && Array.isArray(ev.words)) {
-        setLiveWords(ev.words);
-      }
-    }
+    if (events.length === 0) return;
+    setTranscriptState((prev) => applyLiveEvents(prev, events));
   };
 
   async function handleStart() {
     setError('');
     setStatus('loading');
-    setLiveWords([]);
+    setTranscriptState((prev) => ({ ...prev, open: [], tail: [] }));
     chunksRef.current = [];
     if (audioUrl) {
       URL.revokeObjectURL(audioUrl);
@@ -171,7 +167,7 @@ export default function LiveTranscribe() {
       sessionRef.current.dispose();
       sessionRef.current = null;
     }
-    setLiveWords([]);
+    setTranscriptState((prev) => ({ ...prev, open: [], tail: [] }));
     if (chunksRef.current.length > 0) {
       const wavBlob = encodePcm16kWav(chunksRef.current);
       setAudioUrl(URL.createObjectURL(wavBlob));
@@ -180,8 +176,7 @@ export default function LiveTranscribe() {
   }
 
   function handleClear() {
-    setCommittedWords([]);
-    setLiveWords([]);
+    setTranscriptState({ committed: [], open: [], tail: [] });
     chunksRef.current = [];
     if (audioUrl) {
       URL.revokeObjectURL(audioUrl);
@@ -190,9 +185,21 @@ export default function LiveTranscribe() {
     if (status === 'stopped') setStatus('idle');
   }
 
-  const allWords = useMemo(() => [...committedWords, ...liveWords], [committedWords, liveWords]);
-  const plainText = useMemo(() => wordsToPlainText(allWords), [allWords]);
-  const srtText = useMemo(() => wordsToSrt(committedWords), [committedWords]);
+  const committedText = useMemo(
+    () => wordsToPlainText([...transcriptState.committed, ...transcriptState.open]),
+    [transcriptState.committed, transcriptState.open],
+  );
+  const tailText = useMemo(() => wordsToPlainText(transcriptState.tail), [transcriptState.tail]);
+  const plainText = useMemo(
+    () =>
+      wordsToPlainText([
+        ...transcriptState.committed,
+        ...transcriptState.open,
+        ...transcriptState.tail,
+      ]),
+    [transcriptState.committed, transcriptState.open, transcriptState.tail],
+  );
+  const srtText = useMemo(() => wordsToSrt(transcriptState.committed), [transcriptState.committed]);
 
   function downloadFile(name: string, content: string, mime: string) {
     const url = URL.createObjectURL(new Blob([content], { type: mime }));
@@ -277,7 +284,19 @@ export default function LiveTranscribe() {
       {error ? <p className="text-xs text-danger">{error}</p> : null}
 
       <div className="min-h-40 rounded-xl border border-line bg-surface p-4 text-sm leading-relaxed whitespace-pre-wrap text-ink">
-        {plainText || <span className="text-ink-faint">{s.emptyTranscript}</span>}
+        {plainText ? (
+          <>
+            <span>{committedText}</span>
+            {tailText ? (
+              <span className="text-ink-faint">
+                {committedText ? ' ' : ''}
+                {tailText}
+              </span>
+            ) : null}
+          </>
+        ) : (
+          <span className="text-ink-faint">{s.emptyTranscript}</span>
+        )}
       </div>
 
       {audioUrl ? (
