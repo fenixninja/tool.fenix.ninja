@@ -482,10 +482,22 @@ export class OpenAgenticRuntime {
       }
       const json = await res.json();
       const text = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+      const meta = json?.usageMetadata;
+      const usage = meta
+        ? {
+            inputTokens: Number(meta.promptTokenCount || 0),
+            outputTokens: Number(meta.candidatesTokenCount || 0),
+            totalTokens: Number(
+              meta.totalTokenCount ||
+                Number(meta.promptTokenCount || 0) + Number(meta.candidatesTokenCount || 0),
+            ),
+          }
+        : null;
       this._record('llm.generate', cfg.model, 'OK', performance.now() - start, {
         provider: cfg.provider,
+        ...(usage ? { tokens: usage } : {}),
       });
-      return text;
+      return { text, usage };
     }
 
     if (cfg.provider === 'anthropic') {
@@ -503,10 +515,19 @@ export class OpenAgenticRuntime {
       if (!res.ok) throw new Error(`Anthropic proxy HTTP ${res.status}`);
       const json = await res.json();
       const text = json?.content?.[0]?.text?.trim() || json?.text || '';
+      const u = json?.usage;
+      const usage = u
+        ? {
+            inputTokens: Number(u.input_tokens || 0),
+            outputTokens: Number(u.output_tokens || 0),
+            totalTokens: Number(u.input_tokens || 0) + Number(u.output_tokens || 0),
+          }
+        : null;
       this._record('llm.generate', cfg.model, 'OK', performance.now() - start, {
         provider: cfg.provider,
+        ...(usage ? { tokens: usage } : {}),
       });
-      return text;
+      return { text, usage };
     }
 
     const headers = { 'Content-Type': 'application/json' };
@@ -527,10 +548,21 @@ export class OpenAgenticRuntime {
     if (!res.ok) throw new Error(`${cfg.provider} HTTP ${res.status}`);
     const json = await res.json();
     const text = json?.choices?.[0]?.message?.content?.trim() || '';
+    const u = json?.usage;
+    const usage = u
+      ? {
+          inputTokens: Number(u.prompt_tokens || 0),
+          outputTokens: Number(u.completion_tokens || 0),
+          totalTokens: Number(
+            u.total_tokens || Number(u.prompt_tokens || 0) + Number(u.completion_tokens || 0),
+          ),
+        }
+      : null;
     this._record('llm.generate', cfg.model, 'OK', performance.now() - start, {
       provider: cfg.provider,
+      ...(usage ? { tokens: usage } : {}),
     });
-    return text;
+    return { text, usage };
   }
 
   async runWorkflow(query, options = {}) {
@@ -614,6 +646,7 @@ export class OpenAgenticRuntime {
     let summary = defaultSummary;
     let usedByok = false;
     let byokError = '';
+    let tokenUsage = null;
     if (this.providerConfig.provider !== 'deterministic' && primary) {
       try {
         const sys =
@@ -624,10 +657,11 @@ export class OpenAgenticRuntime {
             ? `\nExecution note: ${executionNote}`
             : '';
         const usr = `User task: ${query}\nMatched tools: ${matches.map((m) => `${m.title} (${m.url}): ${m.description}`).join('; ')}${execSnippet}`;
-        const llmText = await this._callByokLlm(sys, usr);
-        if (llmText) {
-          summary = llmText;
+        const llmResult = await this._callByokLlm(sys, usr);
+        if (llmResult?.text) {
+          summary = llmResult.text;
           usedByok = true;
+          tokenUsage = llmResult.usage || null;
         }
       } catch (err) {
         byokError = err instanceof Error ? err.message : String(err);
@@ -644,6 +678,7 @@ export class OpenAgenticRuntime {
       model: this.providerConfig.model,
       usedByok,
       byokError,
+      tokenUsage,
       durationMs: Math.round(performance.now() - startTotal),
       matches,
       primary,

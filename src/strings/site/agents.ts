@@ -80,6 +80,9 @@ export const s = defineStrings('site/agents', {
   tabExternal: 'External API',
   clearTrace: 'Clear',
   noTraces: 'No trace events yet. Run the 4-agent mesh or validate a manifest.',
+  tokensLabel: (input: number, output: number, total: number) =>
+    `${total.toLocaleString()} tokens (${input.toLocaleString()} in / ${output.toLocaleString()} out)`,
+  tokensDeterministic: '0 tokens (deterministic)',
   traceTiming: (status: string, ms: number) => `${status} · ${ms}ms`,
   manifestUrlLabel: 'Manifest URL to validate',
   validateButton: 'Validate',

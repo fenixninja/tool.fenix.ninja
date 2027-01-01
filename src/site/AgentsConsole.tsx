@@ -74,6 +74,7 @@ type WorkflowResult = {
   model: string;
   usedByok: boolean;
   byokError?: string;
+  tokenUsage?: { inputTokens: number; outputTokens: number; totalTokens: number } | null;
   durationMs: number;
   matches: WorkflowMatch[];
   primary: WorkflowMatch | null;
@@ -252,7 +253,7 @@ export function AgentsConsole() {
 
   useEffect(() => {
     let mounted = true;
-    const runtimeUrl = '/runtime/agent-runtime.js?v=3';
+    const runtimeUrl = '/runtime/agent-runtime.js?v=4';
     void (import(/* webpackIgnore: true */ runtimeUrl) as Promise<RuntimeModule>).then((mod) => {
       if (!mounted) return;
       const rt = mod.attachOpenAgenticWebBridge();
@@ -695,9 +696,20 @@ export function AgentsConsole() {
       <section className="rounded-xl border border-line bg-surface p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-ink">{s.meshHeading}</h2>
-          <span className="text-xs text-ink-soft">
-            {result ? s.meshDone(result.durationMs) : s.meshReady}
-          </span>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-ink-soft">
+            {result ? (
+              <span className="font-mono text-[11px]">
+                {result.tokenUsage
+                  ? s.tokensLabel(
+                      result.tokenUsage.inputTokens,
+                      result.tokenUsage.outputTokens,
+                      result.tokenUsage.totalTokens,
+                    )
+                  : s.tokensDeterministic}
+              </span>
+            ) : null}
+            <span>{result ? s.meshDone(result.durationMs) : s.meshReady}</span>
+          </div>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {agentCards.map((card) => (
