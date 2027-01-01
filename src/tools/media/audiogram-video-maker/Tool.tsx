@@ -73,7 +73,11 @@ export default function AudiogramVideoMaker() {
   const controller = useRef<AbortController | null>(null);
   const preview = useRef<HTMLCanvasElement>(null);
   const coverUrl = useObjectUrl(coverFile);
+  const audioUrl = useObjectUrl(audioFile);
   const resultUrl = useObjectUrl(job.status === 'done' ? job.blob : null);
+  const [transcribeLang, setTranscribeLang] = useState('es');
+  const [transcribeStage, setTranscribeStage] = useState('');
+  const [transcribeError, setTranscribeError] = useState('');
 
   useEffect(() => () => controller.current?.abort(), []);
 
@@ -290,6 +294,32 @@ export default function AudiogramVideoMaker() {
     );
   }
 
+  async function handleAutoTranscribe() {
+    if (!audioFile) return;
+    setTranscribeError('');
+    setTranscribeStage(s.autoTranscribeLoading);
+    try {
+      const [{ decodeAudio, probeDuration }, { downmixAndResampleTo16k, transcribePcm16k }] =
+        await Promise.all([import('@/engines/audio-buffer'), import('@/lib/vendor/tinyasr')]);
+      const duration = await probeDuration(audioFile);
+      const decoded = await decodeAudio(audioFile, { expectedSeconds: duration });
+      const pcm16k = downmixAndResampleTo16k(decoded.channels, decoded.sampleRate);
+      const res = await transcribePcm16k(pcm16k, {
+        language: transcribeLang,
+        onProgress: (_fraction, stage) => {
+          setTranscribeStage(
+            stage === 'loading' ? s.autoTranscribeLoading : s.autoTranscribeWorking,
+          );
+        },
+      });
+      set('timedCaptions', res.srt || res.text);
+    } catch (err) {
+      setTranscribeError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setTranscribeStage('');
+    }
+  }
+
   return (
     <ToolLayout>
       <Pane title={s.inputs}>
@@ -312,6 +342,7 @@ export default function AudiogramVideoMaker() {
               <span className="text-sm text-ink-soft">{s.noAudio}</span>
             )}
           </div>
+          {audioUrl ? <audio controls src={audioUrl} className="h-8 w-full" /> : null}
           <div className="flex min-w-0 items-center gap-2 rounded-md border border-line px-2 py-1.5">
             {coverFile && coverUrl ? (
               <>
@@ -352,6 +383,35 @@ export default function AudiogramVideoMaker() {
 
       <Pane title={s.settings}>
         <div className="flex flex-col gap-4">
+          {audioFile ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-canvas p-3">
+              <span className="text-xs font-medium text-ink">{s.autoTranscribeTitle}</span>
+              <select
+                value={transcribeLang}
+                disabled={Boolean(transcribeStage) || working}
+                onChange={(e) => setTranscribeLang(e.target.value)}
+                className="h-8 rounded border border-line-strong bg-surface px-2 text-xs text-ink"
+              >
+                <option value="es">{s.langEs}</option>
+                <option value="en">{s.langEn}</option>
+                <option value="pt">{s.langPt}</option>
+                <option value="it">{s.langIt}</option>
+                <option value="fr">{s.langFr}</option>
+                <option value="de">{s.langDe}</option>
+              </select>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={Boolean(transcribeStage) || working}
+                onClick={() => void handleAutoTranscribe()}
+              >
+                {transcribeStage || s.autoTranscribeBtn}
+              </Button>
+              {transcribeError ? (
+                <p className="w-full text-xs text-danger">{transcribeError}</p>
+              ) : null}
+            </div>
+          ) : null}
           <FieldsForm fields={fields} values={values} onChange={set} layout="grid" />
           {captions.error ? <ErrorNotice error={captions.error} /> : null}
         </div>

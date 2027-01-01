@@ -457,7 +457,10 @@ export default function FileConverterQueue({
                     onRetry={running ? undefined : () => onRetryItem(item)}
                   />
                 ) : null}
-                {item.status !== 'done' ? (
+                {item.status !== 'done' ||
+                ((item.file.type.startsWith('audio/') || item.file.type.startsWith('video/')) &&
+                  !item.outputs[0]?.blob.type.startsWith('audio/') &&
+                  !item.outputs[0]?.blob.type.startsWith('video/')) ? (
                   <OutputMediaPreview blob={item.file} name={item.file.name} />
                 ) : null}
                 {item.status === 'done' && item.outputs.length === 1 && item.outputs[0] ? (

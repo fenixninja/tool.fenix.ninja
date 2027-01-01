@@ -254,7 +254,7 @@ export function AgentsConsole() {
 
   useEffect(() => {
     let mounted = true;
-    const runtimeUrl = '/runtime/agent-runtime.js?v=4';
+    const runtimeUrl = '/runtime/agent-runtime.js?v=5';
     void (import(/* webpackIgnore: true */ runtimeUrl) as Promise<RuntimeModule>).then((mod) => {
       if (!mounted) return;
       const rt = mod.attachOpenAgenticWebBridge();

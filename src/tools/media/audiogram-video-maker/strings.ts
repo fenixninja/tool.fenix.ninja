@@ -96,4 +96,14 @@ export const s = defineStrings('media/audiogram-video-maker', {
       'no-duration':
         'The file’s length could not be written into it, so some players may not show it.',
     })[note],
+  autoTranscribeTitle: 'Auto-transcribe audio into timed captions',
+  autoTranscribeBtn: 'Transcribe into captions',
+  autoTranscribeLoading: 'Loading speech model…',
+  autoTranscribeWorking: 'Transcribing audio…',
+  langEs: 'Spanish (es)',
+  langEn: 'English (en)',
+  langPt: 'Portuguese (pt)',
+  langIt: 'Italian (it)',
+  langFr: 'French (fr)',
+  langDe: 'German (de)',
 });

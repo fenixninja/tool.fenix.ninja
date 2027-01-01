@@ -632,6 +632,67 @@ export class OpenAgenticRuntime {
           text: textInput,
           rawFiles: attachedFiles,
         });
+
+        // Optional 2-step tool chaining when the query connects two compatible actions
+        const wantsChain = /\b(and|then|after|y|luego|despu[eé]s)\b/i.test(query);
+        if (execution && wantsChain && matches.length > 1) {
+          const primaryWords = new Set(primary.title.toLowerCase().split(/\s+/));
+          const secondary = matches.slice(1).find((m) => {
+            if (m.id === primary.id) return false;
+            const words = m.title.toLowerCase().split(/\s+/);
+            return words.some(
+              (w) => w.length > 3 && !primaryWords.has(w) && query.toLowerCase().includes(w),
+            );
+          });
+          if (secondary) {
+            const tChain = performance.now();
+            try {
+              const nextFiles = (execution.outputs || []).map((out) => {
+                const bin = atob(out.base64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+                return new File([bytes], out.name, {
+                  type: out.mimeType || 'application/octet-stream',
+                });
+              });
+              let nextText = textInput;
+              const firstOut = execution.outputs?.[0];
+              if (
+                firstOut &&
+                (firstOut.mimeType.startsWith('text/') ||
+                  firstOut.mimeType === 'application/x-subrip' ||
+                  firstOut.mimeType === 'application/json')
+              ) {
+                const bin = atob(firstOut.base64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+                nextText = new TextDecoder().decode(bytes);
+              } else if (typeof execution.data === 'string') {
+                nextText = execution.data;
+              }
+              const chained = await this.executeTool(secondary.id, {
+                text: nextText,
+                rawFiles: nextFiles.length > 0 ? nextFiles : attachedFiles,
+              });
+              if (chained) {
+                this._record('agent.chain', secondary.id, 'OK', performance.now() - tChain, {
+                  from: primary.id,
+                  to: secondary.id,
+                });
+                execution = {
+                  ...chained,
+                  outputs: [...(execution.outputs || []), ...(chained.outputs || [])],
+                  textSummary: `${primary.title} -> ${secondary.title}${chained.textSummary ? `: ${chained.textSummary}` : ''}`,
+                };
+              }
+            } catch (chainErr) {
+              this._record('agent.chain', secondary.id, 'WARN', performance.now() - tChain, {
+                from: primary.id,
+                reason: chainErr instanceof Error ? chainErr.message : String(chainErr),
+              });
+            }
+          }
+        }
       } catch (err) {
         executionNote = err instanceof Error ? err.message : String(err);
       }
