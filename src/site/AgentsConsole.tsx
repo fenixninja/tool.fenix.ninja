@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { code } from '@/lib/strings';
 import { s } from '@/strings/site/agents';
+import { useObjectUrl } from '@/ui';
 import { give } from './file-inbox';
 import { Link } from './Link';
 
@@ -130,16 +131,7 @@ function AttachedFilePreview({ file, onRemove }: { file: File; onRemove: () => v
   const isImage = file.type.startsWith('image/');
   const isAudio = file.type.startsWith('audio/');
   const isVideo = file.type.startsWith('video/');
-  const previewUrl = useMemo(
-    () => (isImage || isAudio || isVideo ? URL.createObjectURL(file) : null),
-    [file, isImage, isAudio, isVideo],
-  );
-
-  useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
+  const previewUrl = useObjectUrl(isImage || isAudio || isVideo ? file : null);
 
   return (
     <li className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-2 text-xs text-ink">

@@ -200,7 +200,7 @@ export default function LiveTranscribe() {
     a.href = url;
     a.download = name;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function handleCopy() {

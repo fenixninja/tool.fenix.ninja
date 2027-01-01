@@ -142,7 +142,7 @@ export function InlineTranscribePanel({ blob, name }: { blob: Blob; name: string
     a.href = url;
     a.download = `${base}.${ext}`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function handleCopy() {
