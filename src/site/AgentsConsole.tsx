@@ -179,6 +179,15 @@ function base64ToBlobUrl(base64: string, mimeType: string): string {
   return URL.createObjectURL(new Blob([bytes], { type: mimeType || 'application/octet-stream' }));
 }
 
+function base64ToUtf8(base64: string): string {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 type RuntimeModule = {
   PROVIDER_PRESETS: Record<ProviderId, ProviderPreset>;
   attachOpenAgenticWebBridge: () => RuntimeHandle;
@@ -801,6 +810,13 @@ export function AgentsConsole() {
                                 title={out.name}
                                 className="h-64 w-72 rounded border border-line bg-white"
                               />
+                            ) : out.mimeType.startsWith('text/') ||
+                              out.mimeType === 'application/x-subrip' ||
+                              out.mimeType === 'application/json' ||
+                              /\.(txt|srt|vtt|json|csv|md)$/i.test(out.name) ? (
+                              <pre className="max-h-48 max-w-md overflow-auto rounded border border-line bg-canvas p-2.5 font-sans text-xs leading-relaxed whitespace-pre-wrap text-ink">
+                                {base64ToUtf8(out.base64)}
+                              </pre>
                             ) : null}
                             <a
                               href={href}
