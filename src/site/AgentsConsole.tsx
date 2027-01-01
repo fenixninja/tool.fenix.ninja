@@ -203,27 +203,29 @@ export function AgentsConsole() {
 
   useEffect(() => {
     let mounted = true;
-    const runtimeUrl = '/runtime/agent-runtime.js';
+    const runtimeUrl = '/runtime/agent-runtime.js?v=2';
     void (import(/* webpackIgnore: true */ runtimeUrl) as Promise<RuntimeModule>).then((mod) => {
       if (!mounted) return;
       const rt = mod.attachOpenAgenticWebBridge();
-      rt.setToolExecutor(async (toolId, input) => {
-        const { dispatchTool } = await import('@/oaw/dispatchers');
-        const rawFiles = Array.isArray(input.rawFiles) ? input.rawFiles : [];
-        const encodedFiles = await Promise.all(
-          rawFiles.map(async (f) => ({
-            name: f.name,
-            mimeType: f.type || 'application/octet-stream',
-            base64: await fileToBase64(f),
-          })),
-        );
-        return dispatchTool(toolId, {
-          text: input.text,
-          file: encodedFiles[0],
-          files: encodedFiles.length > 0 ? encodedFiles : undefined,
-          options: input.options,
+      if (typeof rt.setToolExecutor === 'function') {
+        rt.setToolExecutor(async (toolId, input) => {
+          const { dispatchTool } = await import('@/oaw/dispatchers');
+          const rawFiles = Array.isArray(input.rawFiles) ? input.rawFiles : [];
+          const encodedFiles = await Promise.all(
+            rawFiles.map(async (f) => ({
+              name: f.name,
+              mimeType: f.type || 'application/octet-stream',
+              base64: await fileToBase64(f),
+            })),
+          );
+          return dispatchTool(toolId, {
+            text: input.text,
+            file: encodedFiles[0],
+            files: encodedFiles.length > 0 ? encodedFiles : undefined,
+            options: input.options,
+          });
         });
-      });
+      }
       setPresets(mod.PROVIDER_PRESETS);
       setRuntime(rt);
       const cfg = rt.getProviderConfig(true);
