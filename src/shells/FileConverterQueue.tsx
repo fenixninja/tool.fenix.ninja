@@ -122,7 +122,7 @@ function OutputMediaPreview({ blob, name }: { blob: Blob; name: string }) {
   const isAudio = blob.type.startsWith('audio/');
   const isVideo = blob.type.startsWith('video/');
   const isPdf = blob.type === 'application/pdf' || /\.pdf$/i.test(name);
-  const needsUrl = (isAudio || isVideo || isPdf) && blob.size < 80 * 1024 * 1024;
+  const needsUrl = isAudio || isVideo || (isPdf && blob.size < 80 * 1024 * 1024);
   const url = useObjectUrl(needsUrl ? blob : null);
   if (!url) return null;
   if (isAudio) {
@@ -417,6 +417,12 @@ export default function FileConverterQueue({
                     error={item.error}
                     onRetry={running ? undefined : () => onRetryItem(item)}
                   />
+                ) : null}
+                {item.status !== 'done' ? (
+                  <OutputMediaPreview blob={item.file} name={item.file.name} />
+                ) : null}
+                {item.status === 'done' && item.outputs.length === 1 && item.outputs[0] ? (
+                  <OutputMediaPreview blob={item.outputs[0].blob} name={item.outputs[0].name} />
                 ) : null}
                 {item.status === 'done' && item.outputs.length > 1 ? (
                   <details className="rounded-md border border-line">
