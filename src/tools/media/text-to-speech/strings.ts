@@ -44,4 +44,17 @@ export const s = defineStrings('media/text-to-speech', {
   speechFailed: (reason: string) => `The browser stopped reading with an error (${reason}).`,
   speechFailedDetail:
     'Try another voice. On some systems a voice has to finish downloading before it can be used.',
+  neuralHeading: 'Neural Spanish Voice & Voice Cloning (Offline WAV)',
+  neuralHint:
+    'Synthesizes natural Spanish speech locally in your browser into a downloadable WAV file. First use downloads and caches the ~106 MB Spanish neural pack.',
+  neuralVoiceLabel: 'Preset voice',
+  neuralVoiceAlba: 'Alba (Spanish)',
+  cloneVoiceLabel: 'Optional: clone a voice (5–10 s WAV/MP3 reference audio)',
+  cloneVoiceClear: 'Clear reference audio',
+  neuralGenerate: 'Generate Spanish WAV',
+  neuralLoading: 'Loading Spanish neural voice (~106 MB on first run)…',
+  neuralEncodingVoice: 'Extracting voice characteristics…',
+  neuralSynthesizing: 'Generating speech…',
+  neuralDone: (seconds: number) => `Generated ${seconds.toFixed(1)}s of 24 kHz WAV audio.`,
+  neuralDownload: 'Download WAV',
 });

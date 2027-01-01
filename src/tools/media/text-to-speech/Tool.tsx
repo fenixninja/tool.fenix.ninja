@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ToolError } from '@/lib/errors';
 import {
   Button,
+  DownloadButton,
   EmptyState,
   ErrorNotice,
   FieldsForm,
@@ -14,6 +15,7 @@ import {
   ToolLayout,
   useFieldValues,
   useInputLimits,
+  useObjectUrl,
   useStoredState,
   type FieldsFormProps,
 } from '@/ui';
@@ -53,6 +55,11 @@ export default function TextToSpeech() {
   const [phase, setPhase] = useState<Phase>('idle');
   const [current, setCurrent] = useState<number | null>(null);
   const [ending, setEnding] = useState<string | null>(null);
+  const [cloneFile, setCloneFile] = useState<File | null>(null);
+  const [neuralStage, setNeuralStage] = useState('');
+  const [neuralError, setNeuralError] = useState('');
+  const [neuralResult, setNeuralResult] = useState<{ blob: Blob; seconds: number } | null>(null);
+  const neuralAudioUrl = useObjectUrl(neuralResult?.blob ?? null);
 
   const segments = useMemo(() => splitSentences(text), [text]);
   const offered = useMemo(
@@ -200,6 +207,44 @@ export default function TextToSpeech() {
     );
   }
 
+  async function handleNeuralGenerate() {
+    if (!text.trim()) return;
+    setNeuralError('');
+    setNeuralResult(null);
+    setNeuralStage(s.neuralLoading);
+    try {
+      const [{ resampleToRateMono, synthesizeSpanishSpeech }, audioBufferMod] = await Promise.all([
+        import('@/lib/vendor/pocket-tts'),
+        cloneFile ? import('@/engines/audio-buffer') : Promise.resolve(null),
+      ]);
+      let referenceAudio24k: Float32Array | undefined;
+      if (cloneFile && audioBufferMod) {
+        setNeuralStage(s.neuralEncodingVoice);
+        const duration = await audioBufferMod.probeDuration(cloneFile);
+        const decoded = await audioBufferMod.decodeAudio(cloneFile, { expectedSeconds: duration });
+        referenceAudio24k = resampleToRateMono(decoded.channels, decoded.sampleRate, 24_000);
+      }
+      const res = await synthesizeSpanishSpeech(text, {
+        voice: 'alba',
+        referenceAudio24k,
+        onProgress: (stage) => {
+          setNeuralStage(
+            stage === 'loading'
+              ? s.neuralLoading
+              : stage === 'encoding-voice'
+                ? s.neuralEncodingVoice
+                : s.neuralSynthesizing,
+          );
+        },
+      });
+      setNeuralResult({ blob: res.wavBlob, seconds: res.durationSeconds });
+    } catch (err) {
+      setNeuralError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setNeuralStage('');
+    }
+  }
+
   return (
     <ToolLayout>
       <Pane
@@ -303,6 +348,69 @@ export default function TextToSpeech() {
             )}
           </div>
           {error ? <ErrorNotice error={error} /> : null}
+        </div>
+      </Pane>
+
+      <Pane title={s.neuralHeading}>
+        <div className="flex flex-col gap-3">
+          <p className="text-xs text-ink-soft">{s.neuralHint}</p>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-xs text-ink-soft">
+              {s.neuralVoiceLabel}
+              <select
+                disabled={Boolean(neuralStage) || Boolean(cloneFile)}
+                defaultValue="alba"
+                className="h-9 rounded-lg border border-line-strong bg-canvas px-3 text-sm text-ink"
+              >
+                <option value="alba">{s.neuralVoiceAlba}</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-ink-soft">
+              {s.cloneVoiceLabel}
+              <input
+                type="file"
+                accept="audio/*"
+                disabled={Boolean(neuralStage)}
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null;
+                  setCloneFile(f);
+                }}
+                className="text-xs text-ink"
+              />
+            </label>
+            {cloneFile ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={Boolean(neuralStage)}
+                onClick={() => setCloneFile(null)}
+              >
+                {s.cloneVoiceClear}
+              </Button>
+            ) : null}
+            <Button
+              variant="primary"
+              disabled={!text.trim() || Boolean(neuralStage)}
+              onClick={() => void handleNeuralGenerate()}
+            >
+              {neuralStage || s.neuralGenerate}
+            </Button>
+          </div>
+          {neuralError ? <p className="text-xs text-danger">{neuralError}</p> : null}
+          {neuralResult && neuralAudioUrl ? (
+            <div className="flex flex-col gap-2 rounded-lg border border-line bg-canvas p-3">
+              <p className="text-xs text-ink-soft">{s.neuralDone(neuralResult.seconds)}</p>
+              <audio controls src={neuralAudioUrl} className="h-9 w-full max-w-md" />
+              <div>
+                <DownloadButton
+                  filename="spanish-speech.wav"
+                  content={neuralResult.blob}
+                  label={s.neuralDownload}
+                  size="sm"
+                />
+              </div>
+            </div>
+          ) : null}
         </div>
       </Pane>
 
