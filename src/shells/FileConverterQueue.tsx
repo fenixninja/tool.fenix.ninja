@@ -118,27 +118,55 @@ async function saveOutputs(outputs: OutputFile[], zipName: string) {
   }
 }
 
+function OutputMediaPreview({ blob, name }: { blob: Blob; name: string }) {
+  const isAudio = blob.type.startsWith('audio/');
+  const isVideo = blob.type.startsWith('video/');
+  const isPdf = blob.type === 'application/pdf' || /\.pdf$/i.test(name);
+  const needsUrl = (isAudio || isVideo || isPdf) && blob.size < 80 * 1024 * 1024;
+  const url = useObjectUrl(needsUrl ? blob : null);
+  if (!url) return null;
+  if (isAudio) {
+    return <audio controls src={url} className="mt-2 h-8 w-full max-w-sm" />;
+  }
+  if (isVideo) {
+    return <video controls src={url} className="mt-2 max-h-48 w-full max-w-sm rounded bg-black" />;
+  }
+  if (isPdf) {
+    return (
+      <iframe
+        src={url}
+        title={name}
+        className="mt-2 h-56 w-full max-w-md rounded border border-line bg-white"
+      />
+    );
+  }
+  return null;
+}
+
 function OutputList({ outputs, thumbnails }: { outputs: OutputFile[]; thumbnails?: boolean }) {
   return (
     <ul className="divide-y divide-line">
       {outputs.map((output, index) => (
-        <li key={`${output.name}-${index}`} className="flex items-center gap-3 px-3 py-2">
-          {thumbnails ? <Thumb blob={output.blob} /> : null}
-          <span className="min-w-0 flex-1">
-            <FileName name={output.name} className="text-sm font-medium text-ink" />
-            <span className="block font-mono text-xs text-ink-faint tabular">
-              {formatBytes(output.blob.size)}
+        <li key={`${output.name}-${index}`} className="px-3 py-2">
+          <div className="flex items-center gap-3">
+            {thumbnails ? <Thumb blob={output.blob} /> : null}
+            <span className="min-w-0 flex-1">
+              <FileName name={output.name} className="text-sm font-medium text-ink" />
+              <span className="block font-mono text-xs text-ink-faint tabular">
+                {formatBytes(output.blob.size)}
+              </span>
             </span>
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<Download aria-hidden="true" />}
-            aria-label={s.saveNamed(output.name)}
-            onClick={() => downloadFile(output)}
-          >
-            {s.save}
-          </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Download aria-hidden="true" />}
+              aria-label={s.saveNamed(output.name)}
+              onClick={() => downloadFile(output)}
+            >
+              {s.save}
+            </Button>
+          </div>
+          <OutputMediaPreview blob={output.blob} name={output.name} />
         </li>
       ))}
     </ul>

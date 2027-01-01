@@ -127,44 +127,53 @@ function formatFileSize(bytes: number): string {
 }
 
 function AttachedFilePreview({ file, onRemove }: { file: File; onRemove: () => void }) {
-  const thumbUrl = useMemo(
-    () => (file.type.startsWith('image/') ? URL.createObjectURL(file) : null),
-    [file],
+  const isImage = file.type.startsWith('image/');
+  const isAudio = file.type.startsWith('audio/');
+  const isVideo = file.type.startsWith('video/');
+  const previewUrl = useMemo(
+    () => (isImage || isAudio || isVideo ? URL.createObjectURL(file) : null),
+    [file, isImage, isAudio, isVideo],
   );
 
   useEffect(() => {
     return () => {
-      if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
-  }, [thumbUrl]);
+  }, [previewUrl]);
 
   return (
-    <li className="flex items-center gap-2.5 rounded-lg border border-line bg-surface p-2 text-xs text-ink">
-      {thumbUrl ? (
-        <img
-          src={thumbUrl}
-          alt={file.name}
-          className="size-10 shrink-0 rounded border border-line object-cover"
-        />
-      ) : (
-        <span className="flex size-10 shrink-0 items-center justify-center rounded border border-line bg-sunken font-mono text-[10px] font-semibold text-ink-soft uppercase">
-          {(file.name.split('.').pop() || 'FILE').slice(0, 4)}
-        </span>
-      )}
-      <div className="min-w-0 flex-1">
-        <div className="truncate font-mono font-medium text-ink">{file.name}</div>
-        <div className="truncate text-[11px] text-ink-soft">
-          {formatFileSize(file.size)} · {file.type || code`application/octet-stream`}
+    <li className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-2 text-xs text-ink">
+      <div className="flex items-center gap-2.5">
+        {isImage && previewUrl ? (
+          <img
+            src={previewUrl}
+            alt={file.name}
+            className="size-10 shrink-0 rounded border border-line object-cover"
+          />
+        ) : (
+          <span className="flex size-10 shrink-0 items-center justify-center rounded border border-line bg-sunken font-mono text-[10px] font-semibold text-ink-soft uppercase">
+            {(file.name.split('.').pop() || 'FILE').slice(0, 4)}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-mono font-medium text-ink">{file.name}</div>
+          <div className="truncate text-[11px] text-ink-soft">
+            {formatFileSize(file.size)} · {file.type || code`application/octet-stream`}
+          </div>
         </div>
+        <button
+          type="button"
+          aria-label={`${s.removeFile} ${file.name}`}
+          onClick={onRemove}
+          className="shrink-0 rounded px-1.5 py-0.5 text-ink-soft hover:bg-sunken hover:text-ink"
+        >
+          ×
+        </button>
       </div>
-      <button
-        type="button"
-        aria-label={`${s.removeFile} ${file.name}`}
-        onClick={onRemove}
-        className="shrink-0 rounded px-1.5 py-0.5 text-ink-soft hover:bg-sunken hover:text-ink"
-      >
-        ×
-      </button>
+      {isAudio && previewUrl ? <audio controls src={previewUrl} className="h-8 w-full" /> : null}
+      {isVideo && previewUrl ? (
+        <video controls src={previewUrl} className="max-h-32 w-full rounded bg-black" />
+      ) : null}
     </li>
   );
 }
@@ -785,6 +794,20 @@ export function AgentsConsole() {
                                 src={href}
                                 alt={out.name}
                                 className="max-h-36 rounded object-contain"
+                              />
+                            ) : out.mimeType.startsWith('audio/') ? (
+                              <audio controls src={href} className="h-9 w-64" />
+                            ) : out.mimeType.startsWith('video/') ? (
+                              <video
+                                controls
+                                src={href}
+                                className="max-h-48 max-w-xs rounded bg-black"
+                              />
+                            ) : out.mimeType === 'application/pdf' || /\.pdf$/i.test(out.name) ? (
+                              <iframe
+                                src={href}
+                                title={out.name}
+                                className="h-64 w-72 rounded border border-line bg-white"
                               />
                             ) : null}
                             <a
