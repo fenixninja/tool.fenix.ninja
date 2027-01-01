@@ -81,4 +81,14 @@ export const s = defineStrings('site/agents', {
   selfTestButton: 'Run Bridge Self-Test',
   selfTestOk: (count: number) => `window.OpenAgenticWeb OK — ${count} nodes discovered.`,
   endpointsHeading: 'Open Agentic Web Discovery Endpoints',
+  aboutHeading: 'How This Agent Works & What It Exposes',
+  aboutMeshTitle: '4-Agent In-Browser Mesh',
+  aboutMeshBody:
+    'Coordinator enforces max_steps=12; Tool Researcher searches /search-index.json across 852 tools; Schema & Privacy Verifier checks JSON Schema 2020-12 and sly_data deny-cross-site; Action Synthesizer builds the action plan using deterministic-local-v1 (zero key) or your optional BYOK API key in localStorage.',
+  aboutFunctionsTitle: 'Browser Bridge & Inspector',
+  aboutFunctionsBody:
+    'Exposes window.OpenAgenticWeb (discover, validateManifest, listAgents, runWorkflow, getTrace, getProviderConfig, setProviderConfig), the 4-tab Open Agentic Inspector, and the origin-checked /bridge/action-bridge.html.',
+  aboutWebMcpTitle: 'Browser MCP (WebMCP) & Execution Scope',
+  aboutWebMcpBody:
+    'All 6 tool shells and 24 popular custom-layout tools register with navigator.modelContext (WebMCP) so browser agents can invoke them without DOM scraping. Here on /agents/, the mesh discovers, validates schemas, and links directly to matched tools (remote /mcp, /a2a, and /api/tools/* endpoints run on Vercel deployments).',
 });

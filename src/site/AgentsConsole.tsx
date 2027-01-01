@@ -523,6 +523,25 @@ export function AgentsConsole() {
         </section>
       ) : null}
 
+      {/* Section 4: How This Agent Works */}
+      <section className="rounded-xl border border-line bg-surface p-5">
+        <h2 className="text-base font-semibold text-ink">{s.aboutHeading}</h2>
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
+          <div className="rounded-lg border border-line bg-canvas p-4">
+            <h3 className="text-sm font-semibold text-ink">{s.aboutMeshTitle}</h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">{s.aboutMeshBody}</p>
+          </div>
+          <div className="rounded-lg border border-line bg-canvas p-4">
+            <h3 className="text-sm font-semibold text-ink">{s.aboutFunctionsTitle}</h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">{s.aboutFunctionsBody}</p>
+          </div>
+          <div className="rounded-lg border border-line bg-canvas p-4">
+            <h3 className="text-sm font-semibold text-ink">{s.aboutWebMcpTitle}</h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">{s.aboutWebMcpBody}</p>
+          </div>
+        </div>
+      </section>
+
       {/* Inspector Modal */}
       {inspectorOpen ? (
         <div
