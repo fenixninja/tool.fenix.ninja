@@ -362,7 +362,8 @@ export function AgentsConsole() {
 
   function handleAddFiles(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return;
-    setAttachedFiles((prev) => [...prev, ...Array.from(fileList)]);
+    const incoming = Array.from(fileList);
+    setAttachedFiles((prev) => [...prev, ...incoming]);
   }
 
   async function handleValidate(targetUrl = manifestUrl) {
