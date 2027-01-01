@@ -18,6 +18,7 @@ import {
   useFieldValues,
   useInputLimits,
   useLiveResult,
+  useWebMcpTool,
 } from '@/ui';
 import type { DiffWorkerApi } from './diff.worker';
 import { fields } from './options';
@@ -53,6 +54,30 @@ export default function TextDiff() {
   const [original, setOriginal] = useState('');
   const [changed, setChanged] = useState('');
   const [slow, setSlow] = useState(false);
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    readOnlyHint: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        original: { type: 'string' },
+        changed: { type: 'string' },
+      },
+      required: ['original', 'changed'],
+      additionalProperties: false,
+    },
+    execute: async (input, context) => {
+      const a = typeof input.original === 'string' ? input.original : '';
+      const b = typeof input.changed === 'string' ? input.changed : '';
+      const errA = checkText(a);
+      if (errA) throw errA;
+      const errB = checkText(b);
+      if (errB) throw errB;
+      return await worker.run((api) => api.compareTexts(a, b, context.options), context.signal);
+    },
+  });
 
   const job = useMemo(() => ({ original, changed, values }), [original, changed, values]);
   const { outcome, pending } = useLiveResult(

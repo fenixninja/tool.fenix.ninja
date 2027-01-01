@@ -16,6 +16,7 @@ import {
   useFieldValues,
   useInputLimits,
   useToolRuntime,
+  useWebMcpTool,
 } from '@/ui';
 import { ImageCanvasPreview, type DrawCanvasPreview } from '@/ui/ImageCanvasPreview';
 import type * as FileConverterQueueModule from './FileConverterQueue';
@@ -223,6 +224,28 @@ export function FileConverterShell<F extends Fields = NoFields>(props: FileConve
   const minFiles = combineMode ? (props.minFiles ?? runtime?.files?.minFiles ?? 1) : 1;
 
   const definition = (fields ?? NO_FIELDS) as F;
+
+  useWebMcpTool<F>(
+    props.mode === 'combine'
+      ? {
+          kind: 'file-converter',
+          mode: 'combine',
+          fields: definition,
+          combine: props.combine,
+          initialValues,
+          minFiles,
+          accept,
+        }
+      : {
+          kind: 'file-converter',
+          mode: 'each',
+          fields: definition,
+          convert: props.convert,
+          initialValues,
+          multiple,
+          accept,
+        },
+  );
   const { values, set } = useFieldValues(definition, { initialValues });
   const [items, setItems] = useState<QueueItem[]>([]);
   const [combined, setCombined] = useState<CombinedState>(IDLE_COMBINED);

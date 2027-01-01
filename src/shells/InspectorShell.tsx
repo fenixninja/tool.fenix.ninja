@@ -32,6 +32,7 @@ import {
   useLiveResult,
   useToolRuntime,
   useToolTextTarget,
+  useWebMcpTool,
 } from '@/ui';
 import type * as InspectorOutput from './InspectorOutput';
 
@@ -161,6 +162,14 @@ export function InspectorShell<F extends Fields = NoFields>({
   const { values, set } = useFieldValues(definition, { initialValues });
   const runtime = useToolRuntime();
   const { checkText, checkFile, warnFile } = useInputLimits();
+
+  useWebMcpTool<F>({
+    kind: 'inspector',
+    fields: definition,
+    inspect,
+    initialValues,
+    source,
+  });
   const [text, setText] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [refusal, setRefusal] = useState<ToolError | null>(null);

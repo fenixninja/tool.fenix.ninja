@@ -21,6 +21,7 @@ import {
   useLiveResult,
   useRunShortcut,
   useToolRuntime,
+  useWebMcpTool,
 } from '@/ui';
 
 type NoFields = Record<never, never>;
@@ -82,6 +83,15 @@ export function GeneratorShell<F extends Fields = NoFields>({
   const definition = (fields ?? NO_FIELDS) as F;
   const { values, set } = useFieldValues(definition, { persist, initialValues });
   const runtime = useToolRuntime();
+
+  useWebMcpTool<F>({
+    kind: 'generator',
+    fields: definition,
+    generate,
+    initialValues,
+    bulk,
+    filename,
+  });
   const maxCount = bulk ? (bulk.max ?? 500) : 1;
   const [count, setCount] = useState(bulk ? (bulk.default ?? 1) : 1);
   const [round, setRound] = useState(0);

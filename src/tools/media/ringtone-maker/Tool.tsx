@@ -14,6 +14,7 @@ import {
   useFieldValues,
   useInputLimits,
   useToolRuntime,
+  useWebMcpTool,
 } from '@/ui';
 import type * as studioModule from './Editor';
 import type { EditorProps, Track } from './Editor';
@@ -43,6 +44,71 @@ export default function RingtoneMaker() {
   const [error, setError] = useState<unknown>(null);
   const loadAbort = useRef<AbortController | null>(null);
   const count = useRef(0);
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+            mimeType: { type: 'string' },
+            base64: { type: 'string' },
+          },
+          required: ['name', 'base64'],
+          additionalProperties: false,
+        },
+        start: { type: 'number', minimum: 0 },
+        end: { type: 'number', minimum: 0 },
+      },
+      required: ['file'],
+      additionalProperties: false,
+    },
+    execute: async (input, context) => {
+      const f = context.decodeFile(
+        input.file as { name: string; mimeType?: string; base64: string },
+      );
+      const refusal = checkFile(f);
+      if (refusal) throw refusal;
+      const [{ applyOps, decodeAudio, durationOf, renderInWorker }, logic, { bytesToBlob }] =
+        await Promise.all([
+          import('@/engines/audio-buffer'),
+          import('./logic'),
+          import('@/lib/files'),
+        ]);
+      const audio = await decodeAudio(f, { signal: context.signal });
+      const duration = durationOf(audio);
+      const start = typeof input.start === 'number' ? input.start : 0;
+      const end = typeof input.end === 'number' ? input.end : Math.min(duration, 30);
+      const selection = logic.clampSelection({ start, end }, duration);
+      const clip = logic.cutClip(audio, selection);
+      const ops = logic.finishingOps(context.options);
+      const format = context.options.format;
+      let bytes: Uint8Array;
+      if (format === 'wav') {
+        ({ wav: bytes } = await renderInWorker(clip, ops, { bitDepth: '16' }, context.signal));
+      } else {
+        const { audio: finished } = applyOps(clip, ops);
+        const { encodeMp3 } = await import('@/lib/vendor/mp3');
+        bytes = await encodeMp3({
+          channels: finished.channels,
+          sampleRate: finished.sampleRate,
+          bitrateKbps: Number(context.options.bitrate),
+          signal: context.signal,
+        });
+      }
+      const outName = logic.outputName(f.name, format);
+      return {
+        durationSeconds: durationOf(clip),
+        outputs: [
+          await context.encodeFile({ name: outName, blob: bytesToBlob(bytes, logic.MIME[format]) }),
+        ],
+      };
+    },
+  });
 
   useEffect(
     () => () => {

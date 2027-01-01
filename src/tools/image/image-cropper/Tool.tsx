@@ -48,6 +48,7 @@ import {
   useInputLimits,
   useToolFileTarget,
   useToolRuntime,
+  useWebMcpTool,
 } from '@/ui';
 import { useEncodeTypes, useWritableFormat, WritableFormatNotice } from '@/ui/image-formats';
 import {
@@ -100,6 +101,118 @@ const NO_VIEW: View = { orientation: UPRIGHT, rect: { x: 0, y: 0, width: 1, heig
 
 export default function ImageCropper() {
   const format = useWritableFormat(allFields, 'format', TYPE_OF, PREFERRED);
+  const { checkFile } = useInputLimits();
+  const writable = useEncodeTypes() ?? NO_TYPES;
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields: allFields,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+            mimeType: { type: 'string' },
+            base64: { type: 'string' },
+          },
+          required: ['name', 'base64'],
+          additionalProperties: false,
+        },
+        rect: {
+          type: 'object',
+          properties: {
+            x: { type: 'number' },
+            y: { type: 'number' },
+            width: { type: 'number' },
+            height: { type: 'number' },
+          },
+          additionalProperties: false,
+        },
+        rotate: { type: 'number' },
+        flipH: { type: 'boolean' },
+        flipV: { type: 'boolean' },
+      },
+      required: ['file'],
+      additionalProperties: false,
+    },
+    execute: async (input, context) => {
+      const file = context.decodeFile(
+        input.file as { name: string; mimeType?: string; base64: string },
+      );
+      const refusal = checkFile(file);
+      if (refusal) throw refusal;
+      const [bitmap, sniffed] = await Promise.all([
+        decodeBitmap(file, { signal: context.signal }),
+        sniffBlob(file).catch(() => null),
+      ]);
+      try {
+        checkPicture(bitmap);
+        const quarters =
+          typeof input.rotate === 'number'
+            ? ((((Math.round(input.rotate) % 4) + 4) % 4) as 0 | 1 | 2 | 3)
+            : 0;
+        const orientation: Orientation = {
+          quarters,
+          flipH: input.flipH === true,
+          flipV: input.flipV === true,
+        };
+        const bounds = orientedSize(bitmap, orientation);
+        const baseRect = fitAspect(fullRect(bitmap), bounds, aspectRatio(context.options));
+        const rawRect =
+          typeof input.rect === 'object' && input.rect !== null
+            ? (input.rect as Partial<Rect>)
+            : null;
+        const rect = rawRect
+          ? clampRect(
+              {
+                x: typeof rawRect.x === 'number' ? rawRect.x : baseRect.x,
+                y: typeof rawRect.y === 'number' ? rawRect.y : baseRect.y,
+                width: typeof rawRect.width === 'number' ? rawRect.width : baseRect.width,
+                height: typeof rawRect.height === 'number' ? rawRect.height : baseRect.height,
+              },
+              bounds,
+            )
+          : baseRect;
+        const plan = planExport(rect, bitmap, orientation, maxCanvasPixels());
+        const { writableImageTypes } = await import('@/lib/files');
+        const activeWritable = writable.length > 0 ? writable : await writableImageTypes();
+        const type = outputType(context.options.format, sniffed?.format ?? null, activeWritable);
+        const piece = await createImageBitmap(
+          bitmap,
+          plan.piece.x,
+          plan.piece.y,
+          plan.piece.width,
+          plan.piece.height,
+        );
+        let canvas: ReturnType<typeof renderToCanvas> | null = null;
+        try {
+          canvas = renderToCanvas(piece, {
+            width: plan.width,
+            height: plan.height,
+            rotate: plan.rotate,
+            flipH: plan.flipH,
+            flipV: plan.flipV,
+            smoothing: plan.reduced,
+            background: type === 'image/jpeg' ? '#ffffff' : undefined,
+          });
+          const blob = await encodeCanvas(canvas, { type, quality: context.options.quality });
+          return {
+            width: plan.width,
+            height: plan.height,
+            outputs: [await context.encodeFile({ name: croppedName(file.name, type), blob })],
+          };
+        } finally {
+          piece.close();
+          if (canvas) releaseCanvas(canvas);
+        }
+      } finally {
+        bitmap.close();
+      }
+    },
+  });
+
   // A moment on a first visit, while the browser is asked which formats it writes.
   if (!format.fields) return null;
   return (

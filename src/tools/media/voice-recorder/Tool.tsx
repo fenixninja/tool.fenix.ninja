@@ -38,6 +38,7 @@ import {
   ToolLayout,
   useFieldValues,
   useObjectUrl,
+  useWebMcpTool,
 } from '@/ui';
 import {
   FILE_STEM,
@@ -98,6 +99,20 @@ export default function VoiceRecorder() {
   const barRef = useRef<HTMLDivElement>(null);
   const levelTextRef = useRef<HTMLSpanElement>(null);
   const url = useObjectUrl(take?.result.blob);
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    readOnlyHint: true,
+    execute: () => ({
+      supported: !problem,
+      interactiveOnly: true,
+      phase,
+      hasRecording: Boolean(take),
+      reason: s.offText,
+      privacy: s.privacy,
+    }),
+  });
 
   const micOff = useCallback(() => {
     openingRef.current?.abort();

@@ -22,7 +22,7 @@ export function Logo() {
       <LogoMark className="size-7 shrink-0" />
       <span
         style={{ fontFamily: 'var(--font-display)' }}
-        className="text-[12px] tracking-[0.06em] text-ink max-[24rem]:hidden"
+        className="text-[12px] tracking-[0.06em] text-ink max-sm:hidden"
       >
         {siteConfig.name}
       </span>

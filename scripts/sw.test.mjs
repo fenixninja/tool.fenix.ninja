@@ -591,6 +591,70 @@ describe('what the worker leaves alone', () => {
     expect(await (await world.request('/search-index.json')).text()).toBe('{}');
     await expect(world.request('/never-seen.json')).rejects.toThrow();
   });
+
+  it('bypasses Accept: text/markdown and all OAW paths online and offline, and rejects them in visit', async () => {
+    const world = await installed();
+    const oawPaths = [
+      '/mcp',
+      '/mcp/code',
+      '/a2a',
+      '/oauth/token',
+      '/api/tools/code/json-formatter',
+      '/_md/index.md',
+      '/schemas/tools/code/json-formatter.json',
+      '/networks/toolbox-router.network.json',
+      '/.well-known/agent.json',
+      '/.well-known/mcp.json',
+      '/agent-manifest.json',
+      '/llms.txt',
+      '/llms-full.txt',
+      '/tools.json',
+      '/openapi.json',
+    ];
+    for (const oawPath of oawPaths) {
+      world.site.set(oawPath, `oaw ${oawPath}`);
+    }
+    world.requests.length = 0;
+
+    // Online and offline: Accept: text/markdown bypasses SW even on cached HTML routes.
+    for (const online of [true, false]) {
+      world.online = online;
+      expect(
+        await world.request('/', {
+          mode: 'navigate',
+          headers: { Accept: 'text/markdown' },
+        }),
+      ).toBeNull();
+      expect(
+        await world.request('/code/json-formatter/', {
+          mode: 'cors',
+          headers: { Accept: 'text/html, text/markdown;q=0.9' },
+        }),
+      ).toBeNull();
+
+      for (const oawPath of oawPaths) {
+        expect(await world.request(oawPath), `${oawPath} online=${online}`).toBeNull();
+        expect(
+          await world.request(oawPath, { mode: 'navigate' }),
+          `${oawPath} navigate online=${online}`,
+        ).toBeNull();
+      }
+    }
+
+    expect(world.requests).toEqual([]);
+    for (const name of [PAGES, STATIC, VENDOR, MISC]) {
+      for (const oawPath of oawPaths) {
+        expect(world.keys(name), name).not.toContain(oawPath);
+      }
+    }
+
+    // `visit` refuses to store OAW paths in PAGES.
+    world.online = true;
+    for (const oawPath of oawPaths) {
+      expect((await world.send({ type: 'visit', path: oawPath })).saved, oawPath).toBe(false);
+    }
+    expect(world.keys(PAGES)).not.toEqual(expect.arrayContaining(['/mcp', '/llms.txt']));
+  });
 });
 
 describe('listing and removing', () => {

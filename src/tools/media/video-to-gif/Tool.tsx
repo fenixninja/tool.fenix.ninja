@@ -31,6 +31,7 @@ import {
   useObjectUrl,
   useRunShortcut,
   useToolRuntime,
+  useWebMcpTool,
 } from '@/ui';
 import type { GifWorkerApi } from './gif.worker';
 import { gifName, planGif, previewSize, type GifPlan } from './logic';
@@ -77,6 +78,72 @@ export default function VideoToGif() {
   const [position, setPosition] = useState(0);
   const [previewError, setPreviewError] = useState<unknown>(null);
   const resultUrl = useObjectUrl(job.status === 'done' ? job.blob : null);
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+            mimeType: { type: 'string' },
+            base64: { type: 'string' },
+          },
+          required: ['name', 'base64'],
+          additionalProperties: false,
+        },
+      },
+      required: ['file'],
+      additionalProperties: false,
+    },
+    execute: async (input, context) => {
+      const f = context.decodeFile(
+        input.file as { name: string; mimeType?: string; base64: string },
+      );
+      const refusalErr = checkFile(f);
+      if (refusalErr) throw refusalErr;
+      const opened = await openVideo(f, { signal: context.signal });
+      try {
+        const plan = planGif(context.options, opened);
+        assertCanvasTrustworthy();
+        const frames: GifFrame[] = [];
+        const { width, height } = plan.size;
+        for await (const frame of opened.frames(plan.times, {
+          width,
+          height,
+          signal: context.signal,
+        })) {
+          context.signal.throwIfAborted();
+          const { data } = context2d(frame.canvas).getImageData(0, 0, width, height);
+          frames.push({ rgba: data, delayMs: plan.delaysMs[frame.index] ?? 100 });
+        }
+        const bytes = await worker.run(
+          (api) =>
+            api.encode(
+              transfer(
+                frames,
+                frames.map((frame) => frame.rgba.buffer as ArrayBuffer),
+              ),
+              plan.encoder,
+              () => {},
+            ),
+          context.signal,
+        );
+        const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/gif' });
+        return {
+          frames: plan.times.length,
+          width,
+          height,
+          outputs: [await context.encodeFile({ name: gifName(f.name), blob })],
+        };
+      } finally {
+        opened.close();
+      }
+    },
+  });
 
   useEffect(
     () => () => {

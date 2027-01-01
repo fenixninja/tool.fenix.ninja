@@ -19,6 +19,7 @@ import {
   useInputLimits,
   useToolFileTarget,
   useToolRuntime,
+  useWebMcpTool,
 } from '@/ui';
 import { PasswordPrompt, usePdfFile, type OpenedPdf } from '@/ui/pdf-stage';
 import { fields } from './options';
@@ -175,6 +176,86 @@ export default function ComparePdfs() {
   const [refusal, setRefusal] = useState<unknown>(null);
   const [making, setMaking] = useState(false);
   const ids = useRef(0);
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    readOnlyHint: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        files: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              mimeType: { type: 'string' },
+              base64: { type: 'string' },
+            },
+            required: ['name', 'base64'],
+            additionalProperties: false,
+          },
+          minItems: 2,
+          maxItems: 2,
+        },
+      },
+      required: ['files'],
+      additionalProperties: false,
+    },
+    execute: async (input, context) => {
+      const rawFiles = Array.isArray(input.files) ? input.files.slice(0, 2) : [];
+      if (rawFiles.length < 2) throw new Error(s.emptyTitle);
+      const files = rawFiles.map((item) =>
+        context.decodeFile(item as { name: string; mimeType?: string; base64: string }),
+      );
+      for (const file of files) {
+        const err = checkFile(file);
+        if (err) throw err;
+      }
+      const [{ readBytes }, { openPdf }, { pageText, scanPage }, logic] = await Promise.all([
+        import('@/lib/files'),
+        import('@/lib/vendor/pdfjs'),
+        import('./pages'),
+        import('./logic'),
+      ]);
+      const [bytesA, bytesB] = await Promise.all([readBytes(files[0]!), readBytes(files[1]!)]);
+      const [pdfA, pdfB] = await Promise.all([openPdf(bytesA), openPdf(bytesB)]);
+      try {
+        const pages = Math.max(pdfA.numPages, pdfB.numPages);
+        const textsA: string[] = [];
+        const textsB: string[] = [];
+        for (let p = 1; p <= pdfA.numPages; p += 1) textsA.push(await pageText(pdfA, p));
+        for (let p = 1; p <= pdfB.numPages; p += 1) textsB.push(await pageText(pdfB, p));
+        const scans =
+          context.options.mode === 'visual'
+            ? await Promise.all(
+                Array.from({ length: pages }, (_, i) =>
+                  scanPage(pdfA, pdfB, i + 1, context.signal),
+                ),
+              )
+            : [];
+        const textDiff = await logic.compareTexts(textsA, textsB, {
+          ignoreCase: context.options.ignoreCase,
+          ignoreWhitespace: context.options.ignoreWhitespace,
+        });
+        const verdicts = logic.pageVerdicts(
+          pdfA.numPages,
+          pdfB.numPages,
+          scans,
+          textDiff.pages,
+          logic.TOLERANCE[context.options.sensitivity],
+        );
+        return {
+          summary: logic.summarize(verdicts),
+          verdicts,
+          textTotals: logic.textTotals(textDiff),
+        };
+      } finally {
+        await Promise.all([pdfA.loadingTask.destroy(), pdfB.loadingTask.destroy()]);
+      }
+    },
+  });
 
   /** One file goes to `side`; two fill both, the first as the original. */
   function take(side: Side, files: File[]) {

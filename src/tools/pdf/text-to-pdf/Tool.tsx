@@ -22,6 +22,7 @@ import {
   useInputLimits,
   useRunShortcut,
   useToolRuntime,
+  useWebMcpTool,
 } from '@/ui';
 import type { ComposeWorkerApi } from './compose.worker';
 import type { NamedBytes } from './logic';
@@ -64,6 +65,40 @@ export default function TextToPdf() {
   const controller = useRef<AbortController | null>(null);
   const mounted = useRef(true);
   const canvas = useRef<HTMLCanvasElement | null>(null);
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        text: { type: 'string' },
+        filename: { type: 'string' },
+      },
+      required: ['text'],
+      additionalProperties: false,
+    },
+    execute: async (input, context) => {
+      const sourceText = typeof input.text === 'string' ? input.text : '';
+      const err = checkText(sourceText);
+      if (err) throw err;
+      const { pdfName, setupFor, sourceBlocks } = await import('./logic');
+      const source = await sourceBlocks(sourceText, context.options, [], context.signal);
+      const givenName = typeof input.filename === 'string' ? input.filename : null;
+      const title = source.title ?? (givenName ? baseName(givenName) : undefined);
+      const res = await worker.run(
+        (api) => api.compose(source.blocks, setupFor(context.options, title), undefined, () => {}),
+        context.signal,
+      );
+      const blob = new Blob([res.bytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
+      const outName = pdfName(givenName, context.options.format);
+      return {
+        pages: res.pages,
+        notes: source.notes,
+        outputs: [await context.encodeFile({ name: outName, blob })],
+      };
+    },
+  });
 
   useEffect(() => {
     mounted.current = true;

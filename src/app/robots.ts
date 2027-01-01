@@ -12,7 +12,13 @@ export default function robots(): MetadataRoute.Robots {
   // settings) stay out of search through their own `noindex` tag, and a crawler
   // can only read that tag on a page it is allowed to fetch.
   return {
-    rules: [{ userAgent: '*', allow: '/' }],
+    rules: [
+      {
+        userAgent: '*',
+        allow: '/',
+        other: { 'Content-Signal': 'search=yes, ai-input=yes, ai-train=no' },
+      },
+    ],
     sitemap: absoluteUrl('/sitemap.xml'),
   };
 }

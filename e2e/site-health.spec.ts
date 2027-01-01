@@ -4,16 +4,23 @@ import { expectAccessible, expectNoSidewaysScroll, watchPage } from './support';
 
 /*
  * The pages and signals a visitor and a search engine use to judge the site: the trust pages
- * (terms, contact, methodology) reached from every footer, the overview table on the home page,
+ * (terms, contact, methodology) and their cross-links, the overview table on the home page,
  * structured data, and titles and descriptions of a length search results show in full.
  * Runs in every browser project, by mouse or touch and by keyboard.
  */
 
 const TRUST_PAGES = [
-  { link: 'Terms of use', path: '/terms/', heading: 'Terms of use' },
-  { link: 'Contact', path: '/contact/', heading: 'Contact' },
-  { link: 'Methodology', path: '/methodology/', heading: 'Methodology' },
+  { path: '/terms/', heading: 'Terms of use' },
+  { path: '/contact/', heading: 'Contact' },
+  { path: '/methodology/', heading: 'Methodology' },
 ];
+
+const TRUST_CROSS_LINKS = [
+  { from: '/terms/', link: 'methodology page', to: '/methodology/', heading: 'Methodology' },
+  { from: '/terms/', link: 'contact page', to: '/contact/', heading: 'Contact' },
+  { from: '/contact/', link: 'methodology page', to: '/methodology/', heading: 'Methodology' },
+  { from: '/methodology/', link: 'Tell us', to: '/contact/', heading: 'Contact' },
+] as const;
 
 /** Activates a link the way this project's visitor would: a tap on a touch screen, else a click. */
 async function activate(page: Page, link: Locator): Promise<void> {
@@ -37,27 +44,35 @@ async function jsonLdTypes(page: Page): Promise<string[]> {
 }
 
 test.describe('trust pages', () => {
-  for (const trust of TRUST_PAGES) {
-    test(`the footer reaches ${trust.path} by pointer or touch`, async ({ page }) => {
-      await page.goto('/');
-      const footer = page.getByRole('contentinfo');
-      await activate(page, footer.getByRole('link', { name: trust.link, exact: true }));
-      await expect(page).toHaveURL(new RegExp(`${trust.path}$`));
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(trust.heading);
+  test('/terms/ loads directly with its heading', async ({ page }) => {
+    await page.goto('/terms/');
+    await expect(page).toHaveURL(/\/terms\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Terms of use');
+  });
+
+  for (const edge of TRUST_CROSS_LINKS) {
+    test(`${edge.from} reaches ${edge.to} by pointer or touch`, async ({ page }) => {
+      await page.goto(edge.from);
+      await activate(
+        page,
+        page.getByRole('main').getByRole('link', { name: edge.link, exact: true }),
+      );
+      await expect(page).toHaveURL(new RegExp(`${edge.to}$`));
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(edge.heading);
     });
 
-    test(`the footer reaches ${trust.path} by keyboard`, async ({ page }) => {
-      await page.goto('/about/');
-      const link = page
-        .getByRole('contentinfo')
-        .getByRole('link', { name: trust.link, exact: true });
+    test(`${edge.from} reaches ${edge.to} by keyboard`, async ({ page }) => {
+      await page.goto(edge.from);
+      const link = page.getByRole('main').getByRole('link', { name: edge.link, exact: true });
       await link.focus();
       await expect(link).toBeFocused();
       await page.keyboard.press('Enter');
-      await expect(page).toHaveURL(new RegExp(`${trust.path}$`));
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(trust.heading);
+      await expect(page).toHaveURL(new RegExp(`${edge.to}$`));
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(edge.heading);
     });
+  }
 
+  for (const trust of TRUST_PAGES) {
     test(`${trust.path} is accessible, fits a phone and carries a breadcrumb`, async ({ page }) => {
       const watch = watchPage(page);
       await page.goto(trust.path);
@@ -155,14 +170,11 @@ test.describe('open source', () => {
   const repo = siteConfig.repoUrl ?? '';
   test.skip(repo === '', 'this copy of the site names no repository');
 
-  test('the home page links the repository from its header, hero, own section and footer', async ({
-    page,
-  }) => {
+  test('the home page links the repository from its hero and own section', async ({ page }) => {
     const watch = watchPage(page);
     await page.goto('/');
 
     const star = { name: /^Star on GitHub/ };
-    await expect(page.getByRole('banner').getByRole('link', star)).toBeVisible();
     const main = page.getByRole('main');
     await expect(main.getByRole('link', { name: /^100% open source MIT on GitHub/ })).toBeVisible();
     const section = page.getByRole('region', { name: 'Built in the open' });
@@ -178,13 +190,10 @@ test.describe('open source', () => {
       'href',
       '/licenses/',
     );
-    const footer = page.getByRole('contentinfo');
-    await expect(footer.getByRole('link', star)).toBeVisible();
-    await expect(footer.getByRole('link', { name: 'Source code', exact: true })).toBeVisible();
 
     // Every one of them leaves in a tab of its own, hands this page to nobody, and has a name.
     const links = page.locator(`a[href="${repo}"]`);
-    await expect(links).toHaveCount(6);
+    await expect(links).toHaveCount(3);
     for (const link of await links.all()) {
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
@@ -197,9 +206,7 @@ test.describe('open source', () => {
     watch.assertClean('home with the repository links');
   });
 
-  test('the header shows the link only where the row has room for it, on one line', async ({
-    page,
-  }) => {
+  test('the header keeps the search button at its full width on one line', async ({ page }) => {
     for (const [width, shown] of [
       [320, false],
       [360, false],
@@ -212,20 +219,10 @@ test.describe('open source', () => {
       await page.setViewportSize({ width, height: 720 });
       await page.goto('/about/');
       const banner = page.getByRole('banner');
-      const link = banner.getByRole('link', { name: 'Star on GitHub' });
-      await expect(link, `${width} px`).toBeVisible({ visible: shown });
       await expectNoSidewaysScroll(page, `header at ${width} px`);
       if (!shown) continue;
-      // It took its place from the room that was spare, not from the search button beside it.
       const search = await banner.locator('[data-palette-trigger]:visible').boundingBox();
       expect(search!.width, `search at ${width} px`).toBeGreaterThanOrEqual(34);
-      // On the same line as the theme switch after it, and clear of it.
-      const [at, next] = [
-        (await link.boundingBox())!,
-        (await banner.getByRole('button', { name: /light and dark/ }).boundingBox())!,
-      ];
-      expect(Math.abs(at.y + at.height / 2 - (next.y + next.height / 2))).toBeLessThanOrEqual(1);
-      expect(at.x + at.width).toBeLessThanOrEqual(next.x);
     }
   });
 });

@@ -1,6 +1,7 @@
 import { categories } from '@/content/categories';
 import { popularToolIds } from '@/content/popular';
 import { toolPath } from '@/lib/tool';
+import { isRemoteCallable } from '@/oaw/tiers';
 import { absoluteUrl, siteConfig } from '@/site.config';
 import {
   allTools,
@@ -21,6 +22,8 @@ export function GET() {
   const total = toolCount();
   const shortcuts = allTools.filter((tool) => tool.preset !== undefined).length;
   const primary = total - shortcuts;
+  const remoteCount = allTools.filter((tool) => isRemoteCallable(tool)).length;
+  const nonRemoteCount = total - remoteCount;
   const popular = popularToolIds
     .map((id) => getToolById(id))
     .filter((tool) => tool !== undefined)
@@ -53,6 +56,26 @@ export function GET() {
     s.llmsPrivacyLink(absoluteUrl('/privacy/')),
     s.llmsVerifyLink(absoluteUrl('/verify/')),
     s.llmsLicensesLink(absoluteUrl('/licenses/')),
+    '',
+    s.llmsDiscoveryHeading,
+    s.llmsFullLink(absoluteUrl('/llms-full.txt'), total),
+    s.llmsOpenApiLink(absoluteUrl('/openapi.json')),
+    s.llmsAgentCardLink(absoluteUrl('/.well-known/agent.json')),
+    s.llmsMcpManifestLink(absoluteUrl('/.well-known/mcp.json')),
+    s.llmsAgentManifestLink(absoluteUrl('/agent-manifest.json')),
+    s.llmsToolSchemasNote(absoluteUrl('/schemas/tools/{category}/{slug}.json')),
+    s.llmsMarkdownNegotiation(absoluteUrl('/_md/index.md')),
+    '',
+    s.llmsTiersHeading,
+    s.llmsWebMcpSummary(total),
+    s.llmsRemoteSummary(
+      absoluteUrl('/mcp'),
+      absoluteUrl('/mcp/{category}'),
+      absoluteUrl('/a2a'),
+      absoluteUrl('/api/tools/{category}/{slug}'),
+      remoteCount,
+      nonRemoteCount,
+    ),
     '',
     s.llmsCategoriesHeading,
     ...categories.map((category) =>

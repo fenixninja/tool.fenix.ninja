@@ -26,6 +26,7 @@ const MIME = {
   '.map': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
@@ -206,7 +207,13 @@ export function createStaticServer({
       return;
     }
 
-    const type = MIME[path.extname(result.file).toLowerCase()] ?? 'application/octet-stream';
+    const ext = path.extname(result.file).toLowerCase();
+    const type =
+      MIME[ext] ??
+      headers['Content-Type'] ??
+      (url.pathname.startsWith('/.well-known/')
+        ? 'application/json; charset=utf-8'
+        : 'application/octet-stream');
     if (rewrite) {
       const replaced = rewrite(url.pathname, () => readFileSync(result.file));
       if (replaced !== undefined) {

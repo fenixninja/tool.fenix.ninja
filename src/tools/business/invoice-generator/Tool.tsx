@@ -31,6 +31,7 @@ import {
   ToolLayout,
   toast,
   useFieldValues,
+  useWebMcpTool,
 } from '@/ui';
 import { DocumentSheet } from './DocumentSheet';
 import { buildDocument, draftSizeError, isoDate, sampleDraft } from './logic';
@@ -59,6 +60,38 @@ export default function InvoiceGenerator() {
   const [draft, setDraft] = useState<DocumentDraft>(emptyDraft);
   const [keys, setKeys] = useState<number[]>(() => draft.lines.map(newKey));
   const [fileError, setFileError] = useState<unknown>(null);
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    readOnlyHint: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        draft: { type: 'object' },
+      },
+      additionalProperties: false,
+    },
+    execute: (input, context) => {
+      const nextDraft: DocumentDraft =
+        typeof input.draft === 'object' && input.draft !== null
+          ? { ...emptyDraft(), ...(input.draft as Partial<DocumentDraft>) }
+          : emptyDraft();
+      const doc = buildDocument({
+        kind: context.options.kind,
+        taxMode: context.options.taxMode,
+        currency: context.options.currency,
+        draft: nextDraft,
+      });
+      const serialized = serializeDraft({
+        kind: context.options.kind,
+        taxMode: context.options.taxMode,
+        currency: context.options.currency,
+        draft: nextDraft,
+      });
+      return { view: doc, draftJson: serialized, filename: s.draftFilename(context.options.kind) };
+    },
+  });
 
   const kind = values.kind;
   const profile = profileOf(kind);

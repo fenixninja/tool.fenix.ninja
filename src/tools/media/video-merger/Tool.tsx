@@ -1,8 +1,9 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { ErrorNotice, useToolRuntime } from '@/ui';
+import { ErrorNotice, useInputLimits, useToolRuntime, useWebMcpTool } from '@/ui';
 import { loadBench, readyBench, type Bench } from './bench';
+import { fields } from './options';
 import { Start } from './Start';
 import { s } from './strings';
 import type { JoinRequest } from './Workbench';
@@ -19,6 +20,65 @@ export default function VideoMerger() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const asked = useRef(0);
+  const { admit } = useInputLimits();
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        files: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              mimeType: { type: 'string' },
+              base64: { type: 'string' },
+            },
+            required: ['name', 'base64'],
+            additionalProperties: false,
+          },
+          minItems: 2,
+        },
+      },
+      required: ['files'],
+      additionalProperties: false,
+    },
+    execute: async (input, context) => {
+      const rawFiles = Array.isArray(input.files) ? input.files : [];
+      const files = rawFiles
+        .filter(
+          (item): item is { name: string; mimeType?: string; base64: string } =>
+            typeof item === 'object' &&
+            item !== null &&
+            typeof (item as { name?: unknown }).name === 'string' &&
+            typeof (item as { base64?: unknown }).base64 === 'string',
+        )
+        .map((item) => context.decodeFile(item));
+      const intake = admit(files);
+      if (intake.refused.length > 0) throw new Error(intake.refused[0]);
+      const [
+        { inspectClip, prepareConcat, runVideoConcat },
+        { outputName, requestFor, totalLength },
+      ] = await Promise.all([import('@/engines/video-transcode'), import('./logic')]);
+      const clips = [];
+      for (const file of intake.accepted) {
+        clips.push(await inspectClip(file, { signal: context.signal }));
+      }
+      const plan = await prepareConcat(intake.accepted, clips, requestFor(context.options), {
+        signal: context.signal,
+      });
+      const blob = await runVideoConcat(intake.accepted, clips, plan, { signal: context.signal });
+      return {
+        durationSeconds: totalLength(clips),
+        width: plan.width,
+        height: plan.height,
+        outputs: [await context.encodeFile({ name: outputName(plan.extension), blob })],
+      };
+    },
+  });
 
   /** Fetches the workbench once. Asked for when the pointer or the focus reaches the tool. */
   async function wantBench(): Promise<Bench | null> {

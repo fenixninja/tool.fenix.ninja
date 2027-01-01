@@ -33,6 +33,7 @@ import {
   useToolFileTarget,
   useToolRuntime,
   useToolTextTarget,
+  useWebMcpTool,
 } from '@/ui';
 
 export type TextTransformOutput =
@@ -137,6 +138,15 @@ export function TextTransformShell<F extends Fields = NoFields>({
   const { values, set, patch } = useFieldValues(definition, { initialValues });
   const runtime = useToolRuntime();
   const { checkText, checkTextFile, warnFile } = useInputLimits();
+
+  useWebMcpTool<F>({
+    kind: 'text-transform',
+    fields: definition,
+    transform,
+    initialValues,
+    output: { filename: output.filename, mime: output.mime },
+    runOnEmpty,
+  });
   const [text, setText] = useState('');
   const [refusal, setRefusal] = useState<ToolError | null>(null);
   // Said of an opened file, so it goes when other text replaces it.

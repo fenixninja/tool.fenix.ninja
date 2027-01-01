@@ -180,7 +180,8 @@ export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-[84rem] px-4 pt-8 sm:px-6">
       <PageHeader eyebrow="Plain answers" title="Privacy">
-        The short version: {siteConfig.name} has no way to receive what you put into it.
+        The short version: in your browser (and WebMCP), {siteConfig.name} has no way to receive
+        what you put into it; opt-in remote agent APIs are stateless and retain nothing.
       </PageHeader>
 
       <div className="prose-site">
@@ -200,14 +201,24 @@ export default function PrivacyPage() {
 
         <h2>Where your data goes</h2>
         <p>
-          Nowhere. Every tool on this site is a program that runs inside your browser. When you
-          choose a file, the browser reads it from your disk into the memory of this tab. The result
-          is created in the same place and handed back to you as a download. There is no upload step
-          because there is no server-side processing to upload to.
+          When you use the site in your browser—or invoke tools locally via WebMCP—your data goes
+          nowhere. Every tool is a program that runs inside your browser tab: files are read from
+          disk into tab memory, processed locally, and returned as downloads, while text is
+          transformed on your device and discarded when you close or reload the tab.
+        </p>
+
+        <h2>Optional remote API for AI agents (MCP, A2A, REST)</h2>
+        <p>
+          Separately from the browser interface, {siteConfig.name} exposes opt-in remote API
+          endpoints (<code>/mcp</code>, <code>/a2a</code>, and <code>/api/tools/*</code>) so
+          automated agents without a browser can invoke pure Tier A and supported stateless Tier B
+          tools. Browser-only tools (Tier C, including audio, video, OCR, canvas graphics, and local
+          encryption tools) never run remotely and are always rejected by the remote API.
         </p>
         <p>
-          The same goes for text you type or paste: it is transformed on your device and discarded
-          when you close or reload the tab.
+          Remote API calls are opt-in, stateless, and non-retaining: inputs and generated outputs
+          are processed in ephemeral serverless memory only long enough to return the response and
+          are never stored to disk, databases, analytics, or training pipelines.
         </p>
 
         <h2>What the site stores</h2>

@@ -31,6 +31,7 @@ import {
   ToolLayout,
   useFieldValues,
   useObjectUrl,
+  useWebMcpTool,
 } from '@/ui';
 import {
   FILE_STEM,
@@ -79,6 +80,20 @@ export default function ScreenRecorder() {
   const recorderRef = useRef<RecorderController | null>(null);
   const openingRef = useRef<AbortController | null>(null);
   const url = useObjectUrl(take?.result.blob);
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    readOnlyHint: true,
+    execute: () => ({
+      supported: !problem,
+      interactiveOnly: true,
+      phase,
+      hasRecording: Boolean(take),
+      reason: s.idleText,
+      privacy: s.privacy,
+    }),
+  });
 
   const release = useCallback(() => {
     openingRef.current?.abort();

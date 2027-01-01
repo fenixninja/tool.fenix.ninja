@@ -4,7 +4,23 @@
   "buildCommand": "pnpm build",
   "framework": null,
   "outputDirectory": "out",
-  "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/:path((?!mcp(?:/|$)|a2a(?:/|$)|api(?:/|$)|oauth(?:/|$)|\\.well-known(?:/|$)|_next(?:/|$)|_md(?:/|$)|schemas(?:/|$)|networks(?:/|$)|vendor(?:/|$)|_vercel(?:/|$)|_reports(?:/|$))(?:[^/]+/)*[^/.]+)",
+      "destination": "/:path/",
+      "statusCode": 308
+    }
+  ],
+  "rewrites": [
+    { "source": "/mcp", "destination": "/api/mcp" },
+    { "source": "/mcp/", "destination": "/api/mcp" },
+    { "source": "/mcp/:category", "destination": "/api/mcp/:category" },
+    { "source": "/mcp/:category/", "destination": "/api/mcp/:category" },
+    { "source": "/a2a", "destination": "/api/a2a" },
+    { "source": "/a2a/", "destination": "/api/a2a" },
+    { "source": "/oauth/token", "destination": "/api/oauth/token" },
+    { "source": "/oauth/token/", "destination": "/api/oauth/token" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -40,6 +56,14 @@
         {
           "key": "Strict-Transport-Security",
           "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "Vary",
+          "value": "Accept"
+        },
+        {
+          "key": "Content-Signal",
+          "value": "search=yes, ai-input=yes, ai-train=no"
         }
       ]
     },
@@ -76,6 +100,395 @@
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' http: https: blob: data:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+        }
+      ]
+    },
+    {
+      "source": "/favorites/(.*)",
+      "headers": [
+        {
+          "key": "Content-Signal",
+          "value": "search=no, ai-input=no, ai-train=no"
+        }
+      ]
+    },
+    {
+      "source": "/recent/(.*)",
+      "headers": [
+        {
+          "key": "Content-Signal",
+          "value": "search=no, ai-input=no, ai-train=no"
+        }
+      ]
+    },
+    {
+      "source": "/settings/(.*)",
+      "headers": [
+        {
+          "key": "Content-Signal",
+          "value": "search=no, ai-input=no, ai-train=no"
+        }
+      ]
+    },
+    {
+      "source": "/offline/(.*)",
+      "headers": [
+        {
+          "key": "Content-Signal",
+          "value": "search=no, ai-input=no, ai-train=no"
+        }
+      ]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Accept, Signature, Signature-Input, Content-Digest, Signature-Agent, Authorization, DPoP"
+        }
+      ]
+    },
+    {
+      "source": "/llms-full.txt",
+      "headers": [
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Accept, Signature, Signature-Input, Content-Digest, Signature-Agent, Authorization, DPoP"
+        }
+      ]
+    },
+    {
+      "source": "/agent-manifest.json",
+      "headers": [
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Accept, Signature, Signature-Input, Content-Digest, Signature-Agent, Authorization, DPoP"
+        }
+      ]
+    },
+    {
+      "source": "/tools.json",
+      "headers": [
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Accept, Signature, Signature-Input, Content-Digest, Signature-Agent, Authorization, DPoP"
+        }
+      ]
+    },
+    {
+      "source": "/openapi.json",
+      "headers": [
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Accept, Signature, Signature-Input, Content-Digest, Signature-Agent, Authorization, DPoP"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/(.*)",
+      "headers": [
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Accept, Signature, Signature-Input, Content-Digest, Signature-Agent, Authorization, DPoP"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/http-message-signatures-directory",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/http-message-signatures-directory+json; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/oauth-authorization-server",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/_md/(.*)",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/markdown; charset=utf-8"
+        },
+        {
+          "key": "Vary",
+          "value": "Accept"
+        },
+        {
+          "key": "Content-Signal",
+          "value": "search=yes, ai-input=yes, ai-train=no"
+        },
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Accept, Signature, Signature-Input, Content-Digest, Signature-Agent, Authorization, DPoP"
+        }
+      ]
+    },
+    {
+      "source": "/schemas/(.*)",
+      "headers": [
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Accept, Signature, Signature-Input, Content-Digest, Signature-Agent, Authorization, DPoP"
+        }
+      ]
+    },
+    {
+      "source": "/networks/(.*)",
+      "headers": [
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Accept, Signature, Signature-Input, Content-Digest, Signature-Agent, Authorization, DPoP"
+        }
+      ]
+    },
+    {
+      "source": "/mcp",
+      "headers": [
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, POST, DELETE, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Accept, Authorization, DPoP, Signature, Signature-Input, Content-Digest, Signature-Agent, Mcp-Session-Id, MCP-Protocol-Version, Last-Event-ID, PAYMENT-SIGNATURE, X-PAYMENT"
+        },
+        {
+          "key": "Access-Control-Expose-Headers",
+          "value": "PAYMENT-REQUIRED, PAYMENT-RESPONSE, Mcp-Session-Id, MCP-Protocol-Version, WWW-Authenticate, Content-Signal, Vary"
+        }
+      ]
+    },
+    {
+      "source": "/mcp/(.*)",
+      "headers": [
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, POST, DELETE, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Accept, Authorization, DPoP, Signature, Signature-Input, Content-Digest, Signature-Agent, Mcp-Session-Id, MCP-Protocol-Version, Last-Event-ID, PAYMENT-SIGNATURE, X-PAYMENT"
+        },
+        {
+          "key": "Access-Control-Expose-Headers",
+          "value": "PAYMENT-REQUIRED, PAYMENT-RESPONSE, Mcp-Session-Id, MCP-Protocol-Version, WWW-Authenticate, Content-Signal, Vary"
+        }
+      ]
+    },
+    {
+      "source": "/a2a",
+      "headers": [
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, POST, DELETE, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Accept, Authorization, DPoP, Signature, Signature-Input, Content-Digest, Signature-Agent, Mcp-Session-Id, MCP-Protocol-Version, Last-Event-ID, PAYMENT-SIGNATURE, X-PAYMENT"
+        },
+        {
+          "key": "Access-Control-Expose-Headers",
+          "value": "PAYMENT-REQUIRED, PAYMENT-RESPONSE, Mcp-Session-Id, MCP-Protocol-Version, WWW-Authenticate, Content-Signal, Vary"
+        }
+      ]
+    },
+    {
+      "source": "/oauth/(.*)",
+      "headers": [
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, POST, DELETE, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Accept, Authorization, DPoP, Signature, Signature-Input, Content-Digest, Signature-Agent, Mcp-Session-Id, MCP-Protocol-Version, Last-Event-ID, PAYMENT-SIGNATURE, X-PAYMENT"
+        },
+        {
+          "key": "Access-Control-Expose-Headers",
+          "value": "PAYMENT-REQUIRED, PAYMENT-RESPONSE, Mcp-Session-Id, MCP-Protocol-Version, WWW-Authenticate, Content-Signal, Vary"
+        }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, POST, DELETE, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Accept, Authorization, DPoP, Signature, Signature-Input, Content-Digest, Signature-Agent, Mcp-Session-Id, MCP-Protocol-Version, Last-Event-ID, PAYMENT-SIGNATURE, X-PAYMENT"
+        },
+        {
+          "key": "Access-Control-Expose-Headers",
+          "value": "PAYMENT-REQUIRED, PAYMENT-RESPONSE, Mcp-Session-Id, MCP-Protocol-Version, WWW-Authenticate, Content-Signal, Vary"
         }
       ]
     }

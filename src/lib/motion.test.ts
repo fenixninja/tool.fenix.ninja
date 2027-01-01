@@ -22,7 +22,8 @@ const sheet = postcss.parse(css);
 
 function rootTokens(): Map<string, string> {
   const tokens = new Map<string, string>();
-  sheet.walkRules(':root', (rule) => {
+  sheet.walkRules((rule) => {
+    if (!rule.selectors.includes(':root')) return;
     rule.walkDecls(/^--motion-/, (declaration) => {
       tokens.set(declaration.prop, declaration.value);
     });

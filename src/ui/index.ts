@@ -88,3 +88,13 @@ export { useInputLimits } from './input-limits';
 export type { InputLimits } from './input-limits';
 export { useToolFileTarget, useToolTextTarget } from './file-target';
 export type { ToolFileTarget } from './file-target';
+
+export { useWebMcpTool } from './webmcp';
+export type {
+  WebMcpClient,
+  WebMcpCustomContext,
+  WebMcpFileInput,
+  WebMcpFileOutput,
+  WebMcpJsonSchema,
+  WebMcpToolSpec,
+} from './webmcp';

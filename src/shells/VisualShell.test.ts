@@ -19,6 +19,22 @@ function fakeBitmap(width: number, height: number) {
   };
 }
 
+async function waitForElement<T extends Element>(selector: string, timeoutMs = 2000): Promise<T> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const found = container.querySelector<T>(selector);
+    if (found) return found;
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+  }
+  throw new Error(`Timed out waiting for ${selector}`);
+}
+
+async function waitForFileInput(): Promise<HTMLInputElement> {
+  return waitForElement<HTMLInputElement>('input[type="file"]');
+}
+
 function pickFile(name: string) {
   const input = container.querySelector<HTMLInputElement>('input[type="file"]');
   if (!input) throw new Error('no file input');
@@ -75,7 +91,7 @@ describe('VisualShell source decode lifecycle', () => {
         }),
       ),
     );
-    await settle();
+    await waitForFileInput();
 
     pickFile('first.heic');
     pickFile('second.png');
@@ -123,7 +139,7 @@ describe('VisualShell source decode lifecycle', () => {
         }),
       ),
     );
-    await settle();
+    await waitForFileInput();
 
     pickFile('slow.heic');
     await settle();
@@ -176,7 +192,7 @@ describe('VisualShell canvas lifecycle and abort plumbing', () => {
         }),
       ),
     );
-    await settle();
+    await waitForFileInput();
 
     pickFile('photo.png');
     await settle();
@@ -187,12 +203,12 @@ describe('VisualShell canvas lifecycle and abort plumbing', () => {
     expect(firstCanvas.height).toBe(240);
 
     // Removing the image transitions waitingForSource back to true and releases the canvas.
-    const removeButton = container.querySelector<HTMLButtonElement>(
+    const removeButton = await waitForElement<HTMLButtonElement>(
       'button[aria-label="Remove image"]',
     );
     expect(removeButton).not.toBeNull();
-    act(() => removeButton!.click());
-    await settle();
+    act(() => removeButton.click());
+    await waitForFileInput();
     expect(firstCanvas.width).toBe(0);
     expect(firstCanvas.height).toBe(0);
 

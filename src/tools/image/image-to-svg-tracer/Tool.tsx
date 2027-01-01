@@ -10,8 +10,11 @@ import {
   preloadResultBar,
   Spinner,
   ToolLayout,
+  useInputLimits,
   useToolRuntime,
+  useWebMcpTool,
 } from '@/ui';
+import { fields } from './options';
 import { loadBench, readyBench, type Bench } from './bench';
 import { s } from './strings';
 import type { TraceRequest } from './Workbench';
@@ -22,11 +25,99 @@ import type { TraceRequest } from './Workbench';
  */
 export default function ImageToSvgTracer() {
   const runtime = useToolRuntime();
+  const { checkFile } = useInputLimits();
   const [bench, setBench] = useState<Bench | null>(readyBench);
   const [request, setRequest] = useState<TraceRequest | null>(null);
   const [error, setError] = useState<unknown>(null);
   const asked = useRef(0);
   const sample = useRef<HTMLCanvasElement>(null);
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+            mimeType: { type: 'string' },
+            base64: { type: 'string' },
+          },
+          required: ['name', 'base64'],
+          additionalProperties: false,
+        },
+      },
+      additionalProperties: false,
+    },
+    execute: async (input, context) => {
+      const [
+        { traceImage },
+        { planWorkSize, svgName },
+        { decodeBitmap, releaseCanvas, renderToCanvas },
+        { context2d, createCanvas },
+      ] = await Promise.all([
+        import('./logic'),
+        import('./plan'),
+        import('@/engines/image-canvas'),
+        import('@/lib/files'),
+      ]);
+      let sourceCanvas: ReturnType<typeof createCanvas> | null = null;
+      let workCanvas: ReturnType<typeof createCanvas> | null = null;
+      let name = s.sampleName;
+      try {
+        let sourceSize: { width: number; height: number };
+        if (
+          typeof input.file === 'object' &&
+          input.file !== null &&
+          'name' in input.file &&
+          'base64' in input.file
+        ) {
+          const file = context.decodeFile(
+            input.file as { name: string; mimeType?: string; base64: string },
+          );
+          const refusal = checkFile(file);
+          if (refusal) throw refusal;
+          name = file.name;
+          const bitmap = await decodeBitmap(file, { signal: context.signal });
+          try {
+            sourceSize = { width: bitmap.width, height: bitmap.height };
+            sourceCanvas = renderToCanvas(bitmap, sourceSize);
+          } finally {
+            bitmap.close();
+          }
+        } else {
+          const { drawSample, SAMPLE_SIZE } = await import('./sample');
+          sourceSize = SAMPLE_SIZE;
+          sourceCanvas = createCanvas(SAMPLE_SIZE.width, SAMPLE_SIZE.height);
+          drawSample(context2d(sourceCanvas));
+        }
+
+        const work = planWorkSize(sourceSize);
+        workCanvas =
+          work.width === sourceSize.width && work.height === sourceSize.height
+            ? sourceCanvas
+            : renderToCanvas(sourceCanvas, { width: work.width, height: work.height });
+        const pixels = context2d(workCanvas).getImageData(0, 0, work.width, work.height).data;
+        const traced = traceImage(
+          { data: pixels, width: work.width, height: work.height },
+          context.options,
+        );
+        const blob = new Blob([traced.svg], { type: 'image/svg+xml' });
+        return {
+          svg: traced.svg,
+          width: traced.width,
+          height: traced.height,
+          paths: traced.paths,
+          outputs: [await context.encodeFile({ name: svgName(name), blob })],
+        };
+      } finally {
+        if (workCanvas && workCanvas !== sourceCanvas) releaseCanvas(workCanvas);
+        releaseCanvas(sourceCanvas);
+      }
+    },
+  });
 
   /** Fetches the workbench once. Asked for when the pointer or the focus reaches the tool. */
   async function wantBench() {

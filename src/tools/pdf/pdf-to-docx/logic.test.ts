@@ -3,6 +3,7 @@ import { XMLValidator } from 'fast-xml-parser';
 import { describe, expect, it } from 'vitest';
 import { toRuns } from '@/engines/pdf-text';
 import { ToolError } from '@/lib/errors';
+import { GROWTH_TIMEOUT, measureGrowth } from '@/lib/growth';
 import meta from './meta';
 import {
   buildDocument,
@@ -442,68 +443,101 @@ describe('buildDocument', () => {
     expect(doc.pagesWithoutText).toEqual([]);
   });
 
-  it('lays out a page of many thousands of runs quickly', () => {
-    const runs: StyledRun[] = [];
-    for (let row = 0; row < 600; row += 1) {
-      for (let word = 0; word < 40; word += 1) {
-        runs.push(run('word', 72 + word * 11, 800 - row * 1.3, { size: 1 }));
-      }
-    }
-    const started = performance.now();
-    const doc = buildDocument([page(runs)], options);
-    expect(performance.now() - started).toBeLessThan(2000);
-    expect(doc.textCharacters).toBeGreaterThan(90_000);
-  });
+  it(
+    'lays out a page of many thousands of runs quickly',
+    () => {
+      const makePage = (rows: number) => {
+        const runs: StyledRun[] = [];
+        for (let row = 0; row < rows; row += 1) {
+          for (let word = 0; word < 40; word += 1) {
+            runs.push(run('word', 72 + word * 11, 800 - row * 1.3, { size: 1 }));
+          }
+        }
+        return [page(runs)];
+      };
+      const growth = measureGrowth(makePage, (pages) => buildDocument(pages, options), {
+        start: 20,
+        max: 600,
+      });
+      expect(growth.ok, growth.detail).toBe(true);
+      const doc = buildDocument(makePage(600), options);
+      expect(doc.textCharacters).toBeGreaterThan(90_000);
+    },
+    GROWTH_TIMEOUT,
+  );
 
-  it('joins the lines of a long paragraph without spaces in bounded time', () => {
-    // 60 lines of Japanese, 4,800 characters, one paragraph: each join used
-    // to scan the whole paragraph so far, which took seconds here and minutes
-    // on a page of such text, with the tab frozen.
-    const runs: StyledRun[] = [];
-    for (let row = 0; row < 60; row += 1) {
-      for (let word = 0; word < 10; word += 1) {
-        runs.push(
-          run('日本語の文章です', 72 + word * 40, 800 - row * 0.6, { size: 0.5, width: 40 }),
-        );
-      }
-    }
-    const started = performance.now();
-    const doc = buildDocument([page(runs)], options);
-    expect(doc.textCharacters).toBe(4_800);
-    const word = 'x'.repeat(3_000);
-    expect(texts([page(lines([word, 'and more'], 700))])[0]).toBe(`${word} and more`);
-    expect(lineJoin(`${word}-`, 'tail')).toEqual({ drop: 1, space: false });
-    expect(performance.now() - started).toBeLessThan(1500);
-  });
+  it(
+    'joins the lines of a long paragraph without spaces in bounded time',
+    () => {
+      // 60 lines of Japanese, 4,800 characters, one paragraph: each join used
+      // to scan the whole paragraph so far, which took seconds here and minutes
+      // on a page of such text, with the tab frozen.
+      const makePage = (rows: number) => {
+        const runs: StyledRun[] = [];
+        for (let row = 0; row < rows; row += 1) {
+          for (let word = 0; word < 10; word += 1) {
+            runs.push(
+              run('日本語の文章です', 72 + word * 40, 800 - row * 0.6, { size: 0.5, width: 40 }),
+            );
+          }
+        }
+        return [page(runs)];
+      };
+      const growth = measureGrowth(makePage, (pages) => buildDocument(pages, options), {
+        start: 4,
+        max: 240,
+      });
+      expect(growth.ok, growth.detail).toBe(true);
+      const doc = buildDocument(makePage(60), options);
+      expect(doc.textCharacters).toBe(4_800);
+      const word = 'x'.repeat(3_000);
+      expect(texts([page(lines([word, 'and more'], 700))])[0]).toBe(`${word} and more`);
+      expect(lineJoin(`${word}-`, 'tail')).toEqual({ drop: 1, space: false });
+    },
+    GROWTH_TIMEOUT,
+  );
 
-  it('joins 100,000 lines into one paragraph in linear time', () => {
-    // Each join used to read the end of the paragraph built so far, which
-    // made the engine copy the whole paragraph once per line.
-    const shapes: [string, number, (n: number) => string][] = [
-      ['a', 100_000, (n) => Array.from({ length: n }, () => 'a').join(' ')],
-      ['a-', 150_000, (n) => 'a-'.repeat(n)],
-      ['ab-', 100_000, (n) => `${'ab'.repeat(n)}-`],
-    ];
-    for (const [line, count, expected] of shapes) {
-      const runs = lines(
-        Array.from({ length: count }, () => line),
-        700,
+  it(
+    'joins 100,000 lines into one paragraph in linear time',
+    () => {
+      // Each join used to read the end of the paragraph built so far, which
+      // made the engine copy the whole paragraph once per line.
+      const shapes: [string, number, (n: number) => string][] = [
+        ['a', 100_000, (n) => Array.from({ length: n }, () => 'a').join(' ')],
+        ['a-', 150_000, (n) => 'a-'.repeat(n)],
+        ['ab-', 100_000, (n) => `${'ab'.repeat(n)}-`],
+      ];
+      for (const [line, count, expected] of shapes) {
+        const makeRuns = (n: number) => [
+          page(
+            lines(
+              Array.from({ length: n }, () => line),
+              700,
+            ),
+          ),
+        ];
+        const growth = measureGrowth(makeRuns, (pages) => texts(pages), {
+          start: 1_000,
+          max: count,
+        });
+        expect(growth.ok, `${line}: ${growth.detail}`).toBe(true);
+        const result = texts(makeRuns(count));
+        expect(result).toEqual([expected(count)]);
+      }
+      // The same across 20,000 pages that each continue the paragraph.
+      const makePages = (n: number) =>
+        Array.from({ length: n }, (_, index) => page(lines(['and so on'], 700), index + 1));
+      const pageGrowth = measureGrowth(
+        makePages,
+        (pages) => texts(pages, { ...options, pageBreaks: false }),
+        { start: 250, max: 20_000 },
       );
-      const started = performance.now();
-      const result = texts([page(runs)]);
-      const took = performance.now() - started;
-      expect(result).toEqual([expected(count)]);
-      expect(took, line).toBeLessThan(1500);
-    }
-    // The same across 20,000 pages that each continue the paragraph.
-    const pages = Array.from({ length: 20_000 }, (_, index) =>
-      page(lines(['and so on'], 700), index + 1),
-    );
-    const started = performance.now();
-    const joined = texts(pages, { ...options, pageBreaks: false });
-    expect(performance.now() - started).toBeLessThan(1500);
-    expect(joined).toEqual([Array.from({ length: 20_000 }, () => 'and so on').join(' ')]);
-  });
+      expect(pageGrowth.ok, pageGrowth.detail).toBe(true);
+      const joined = texts(makePages(20_000), { ...options, pageBreaks: false });
+      expect(joined).toEqual([Array.from({ length: 20_000 }, () => 'and so on').join(' ')]);
+    },
+    GROWTH_TIMEOUT,
+  );
 
   it('survives hostile runs', () => {
     const runs = [
@@ -868,17 +902,27 @@ describe('review: structure with known answers', () => {
     expect(out[1]).toMatch(/^Right column line 0 goes/);
   });
 
-  it('lays out 20,000 runs on one line in bounded time', () => {
-    const runs: StyledRun[] = [];
-    for (let w = 0; w < 20_000; w += 1) {
-      runs.push(run('ab', 72 + w * 1.2, 700, { size: 1, bold: w % 2 === 0 }));
-    }
-    const started = performance.now();
-    const doc = buildDocument([page(runs)], options);
-    expect(performance.now() - started).toBeLessThan(2000);
-    // Each gap is wider than a space: "ab ab ab …".
-    expect(doc.textCharacters).toBe(59_999);
-  });
+  it(
+    'lays out 20,000 runs on one line in bounded time',
+    () => {
+      const makeRuns = (count: number) => {
+        const runs: StyledRun[] = [];
+        for (let w = 0; w < count; w += 1) {
+          runs.push(run('ab', 72 + w * 1.2, 700, { size: 1, bold: w % 2 === 0 }));
+        }
+        return [page(runs)];
+      };
+      const growth = measureGrowth(makeRuns, (pages) => buildDocument(pages, options), {
+        start: 250,
+        max: 20_000,
+      });
+      expect(growth.ok, growth.detail).toBe(true);
+      const doc = buildDocument(makeRuns(20_000), options);
+      // Each gap is wider than a space: "ab ab ab …".
+      expect(doc.textCharacters).toBe(59_999);
+    },
+    GROWTH_TIMEOUT,
+  );
 
   it('copes with mixed page sizes, a broken page box and negative positions', () => {
     const doc = buildDocument(

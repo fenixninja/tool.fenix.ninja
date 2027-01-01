@@ -21,17 +21,15 @@ export function columns(text: string): number {
 
 let segmenter: Intl.Segmenter | null | undefined;
 
-/** Splits into user-perceived characters, so a long word is never cut inside an emoji or accent. */
-function graphemes(text: string): string[] {
-  if (/^[\x00-\x7f]*$/.test(text)) return text.split('');
+/** Returns a cached grapheme segmenter when the runtime provides Intl.Segmenter. */
+function getSegmenter(): Intl.Segmenter | null {
   if (segmenter === undefined) {
     segmenter =
       typeof Intl !== 'undefined' && 'Segmenter' in Intl
         ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
         : null;
   }
-  if (!segmenter) return [...text];
-  return Array.from(segmenter.segment(text), (part) => part.segment);
+  return segmenter;
 }
 
 type Wrapped = { lines: string[]; split: boolean };
@@ -79,12 +77,47 @@ function wrapLine(line: string, width: number, options: Options): Wrapped {
     }
     // Each piece is one visible character, and a word holds no tabs, so each is one column;
     // measuring them one by one made a long word take seconds.
-    for (const piece of graphemes(word)) {
-      if (hasWord && used + 1 > width) newLine();
-      current += piece;
-      used += 1;
-      hasWord = true;
+    if (/^[\x00-\x7f]*$/.test(word)) {
+      let offset = 0;
+      while (offset < word.length) {
+        if (hasWord && used + 1 > width) newLine();
+        const take = Math.max(1, width - used);
+        const next = Math.min(word.length, offset + take);
+        current += word.slice(offset, next);
+        used += next - offset;
+        hasWord = true;
+        offset = next;
+      }
+      continue;
     }
+
+    const activeSegmenter = getSegmenter();
+    let chunkStart = 0;
+    let chunkEnd = 0;
+    if (activeSegmenter) {
+      for (const part of activeSegmenter.segment(word)) {
+        if (hasWord && used + 1 > width) {
+          current += word.slice(chunkStart, chunkEnd);
+          newLine();
+          chunkStart = chunkEnd;
+        }
+        chunkEnd = part.index + part.segment.length;
+        used += 1;
+        hasWord = true;
+      }
+    } else {
+      for (const codePoint of word) {
+        if (hasWord && used + 1 > width) {
+          current += word.slice(chunkStart, chunkEnd);
+          newLine();
+          chunkStart = chunkEnd;
+        }
+        chunkEnd += codePoint.length;
+        used += 1;
+        hasWord = true;
+      }
+    }
+    if (chunkEnd > chunkStart) current += word.slice(chunkStart, chunkEnd);
   }
   if (hasWord || out.length === 0) out.push(current);
   return { lines: out, split: out.length > 1 };

@@ -14,6 +14,7 @@ import {
   ProgressBar,
   ToolLayout,
   useFieldValues,
+  useWebMcpTool,
 } from '@/ui';
 import {
   buildOtpauth,
@@ -112,6 +113,32 @@ function QrCode({ text, label }: { text: string; label: string }) {
 
 export default function TotpGenerator() {
   const { values, set } = useFieldValues(fields);
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    readOnlyHint: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        timestamp: { type: 'number' },
+      },
+      additionalProperties: false,
+    },
+    execute: async (input, context) => {
+      const cfg = resolveConfig(context.options);
+      if (!cfg) throw new Error(s.emptyTitle);
+      const at = typeof input.timestamp === 'number' ? input.timestamp : Date.now();
+      const val = await totpAt(cfg, at);
+      return {
+        ...val,
+        period: cfg.period,
+        digits: cfg.digits,
+        algorithm: cfg.algorithm,
+        otpauth: buildOtpauth(cfg),
+      };
+    },
+  });
 
   const resolved = useMemo(() => {
     try {

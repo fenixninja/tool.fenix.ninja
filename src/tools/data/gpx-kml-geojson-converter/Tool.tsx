@@ -20,6 +20,7 @@ import {
   useFieldValues,
   useLiveResult,
   useToolFileTarget,
+  useWebMcpTool,
 } from '@/ui';
 import {
   convertGeospatial,
@@ -325,6 +326,45 @@ export default function GpxKmlGeojsonConverter() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mountedRef = useRef(true);
   const loadTokenRef = useRef(0);
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    readOnlyHint: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        text: { type: 'string' },
+        file: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+            mimeType: { type: 'string' },
+            base64: { type: 'string' },
+          },
+          required: ['name', 'base64'],
+          additionalProperties: false,
+        },
+      },
+      additionalProperties: false,
+    },
+    execute: async (input, context) => {
+      let raw = typeof input.text === 'string' ? input.text : '';
+      if (
+        !raw &&
+        typeof input.file === 'object' &&
+        input.file !== null &&
+        'name' in input.file &&
+        'base64' in input.file
+      ) {
+        const f = context.decodeFile(
+          input.file as { name: string; mimeType?: string; base64: string },
+        );
+        raw = await readText(f);
+      }
+      return convertGeospatial(raw, context.options);
+    },
+  });
 
   useEffect(() => {
     mountedRef.current = true;

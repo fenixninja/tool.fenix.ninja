@@ -181,19 +181,29 @@
       "exception for /design/css-filter-from-color/ is removed: its worker's colour parser is the lighter culori/css",
       "and the page now fits the ordinary design-tool budget (2.4 KB of room). Home stays at 150 KB (0.8 KB of room,",
       "held by scripts/build-output.test.mjs), shared at 148 KB (1.6 KB), plain pages at 160 KB (2.0 KB on /settings/)."
+    ],
+    "2027-01-01, Spanish i18n lazy-load + 852 tool routes (202 presets), analytics+Sentry build": [
+      "Moved @/lib/strings behind the lazy src/i18n/register-es.ts chunk (via setStringsLocale/spanishSiteString) so",
+      "static imports in LocaleControls.tsx and locale-store.ts no longer pull @/lib/strings into the shared initial bundle",
+      "(saving ~0.3 KB). Remaining growth over perf/runtime-and-weight-2 (826 tools, no Spanish i18n) reflects the",
+      "intentional Spanish i18n client runtime (LocaleSync, LocaleToggle, T, TCategory, TTool, locale-store) and +26 routes.",
+      "Analytics and error reports on: shared 151737 B (148.18 KB), category 151737 B (148.18 KB), home 153946 B",
+      "(150.34 KB, own 2209 B), /settings/ 159.8 KB, heaviest tool /pdf/pdf-flatten/ 192.0 KB (own 43.8 KB).",
+      "Budgets adjusted with ~1.3–1.6 KB room: shared 149.5 KB (153088 B), category 149.5 KB (153088 B), home 152.0 KB",
+      "(155648 B); page (160 KB) and tool budgets unchanged."
     ]
   },
   "home": {
-    "total": 153600
+    "total": 155648
   },
   "category": {
-    "total": 151552
+    "total": 153088
   },
   "page": {
     "total": 163840
   },
   "shared": {
-    "total": 151552
+    "total": 153088
   },
   "tool": {
     "total": 195072,

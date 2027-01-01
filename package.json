@@ -26,7 +26,7 @@
     "vendor": "node scripts/copy-vendor.mjs",
     "prep": "pnpm gen && node scripts/copy-vendor.mjs",
     "dev": "node scripts/dev.mjs",
-    "build": "pnpm prep && next build && node scripts/upload-sourcemaps.mjs && node scripts/build-offline.mjs && node scripts/licenses/separate-files.mjs && node scripts/site-health.mjs",
+    "build": "pnpm prep && next build && node scripts/upload-sourcemaps.mjs && node scripts/generate-oaw.mjs && node scripts/build-offline.mjs && node scripts/licenses/separate-files.mjs && node scripts/site-health.mjs",
     "serve": "node scripts/serve.mjs",
     "weight": "node scripts/page-weight.mjs",
     "site-health": "node scripts/site-health.mjs",

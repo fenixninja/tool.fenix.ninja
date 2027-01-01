@@ -58,22 +58,26 @@ const FAVORITES = storageKey('favorites');
 const RECENTS = storageKey('recents');
 
 describe('boot script', () => {
-  it('follows the system theme when nothing is chosen, and leaves the bar colours alone', () => {
-    expect(boot({}).dataset.theme).toBe('light');
+  it('uses the dark theme by default, and leaves the bar colours alone', () => {
+    const light = boot({});
+    expect(light.dataset.theme).toBe('dark');
+    expect(light.metas).toHaveLength(2);
+    expect(light.themeColor).toBe(THEME_COLORS.dark);
+
     const dark = boot({}, true);
     expect(dark.dataset.theme).toBe('dark');
     expect(dark.metas).toHaveLength(2);
     expect(dark.themeColor).toBe(THEME_COLORS.dark);
   });
 
-  it('applies a chosen theme to the page and to the browser bar', () => {
+  it('keeps the dark theme even when light is stored', () => {
     const dark = boot({ [SETTINGS]: JSON.stringify({ theme: 'dark' }) });
     expect(dark.dataset.theme).toBe('dark');
     expect(dark.themeColor).toBe(THEME_COLORS.dark);
 
     const light = boot({ [SETTINGS]: JSON.stringify({ theme: 'light' }) }, true);
-    expect(light.dataset.theme).toBe('light');
-    expect(light.themeColor).toBe(THEME_COLORS.light);
+    expect(light.dataset.theme).toBe('dark');
+    expect(light.themeColor).toBe(THEME_COLORS.dark);
   });
 
   it('keeps a chosen dark theme whatever is wrong with the stored pins', () => {

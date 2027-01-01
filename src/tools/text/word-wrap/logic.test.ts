@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GROWTH_TIMEOUT, measureGrowth } from '@/lib/growth';
 import { columns, wordWrap } from './logic';
 import type { Options } from './options';
 import { s } from './strings';
@@ -103,13 +104,20 @@ describe('wrapping', () => {
     expect(() => wrap('a', { width: Number.NaN })).toThrow(s.badWidth);
   });
 
-  it('wraps a large text quickly', () => {
-    const text = 'word '.repeat(200_000);
-    const started = Date.now();
-    const out = wrap(text, { width: 80 });
-    expect(Date.now() - started).toBeLessThan(3000);
-    expect(out.split('\n').length).toBe(Math.ceil(200_000 / 16));
-  });
+  it(
+    'wraps a large text quickly',
+    () => {
+      const growth = measureGrowth(
+        (words) => 'word '.repeat(words),
+        (text) => wrap(text, { width: 80 }),
+        { start: 1_000, max: 200_000 },
+      );
+      expect(growth.ok, growth.detail).toBe(true);
+      const out = wrap('word '.repeat(200_000), { width: 80 });
+      expect(out.split('\n').length).toBe(Math.ceil(200_000 / 16));
+    },
+    GROWTH_TIMEOUT,
+  );
 
   it('breaks one huge unbroken word into pieces', () => {
     const out = wrap('x'.repeat(100_000), { width: 100, breakLongWords: true }).split('\n');
@@ -117,14 +125,21 @@ describe('wrapping', () => {
     expect(out.every((line) => line.length === 100)).toBe(true);
   });
 
-  it('breaks a huge non-ASCII word without freezing the page', () => {
-    const text = 'é'.repeat(2_500_000);
-    const started = Date.now();
-    const out = wrap(text, { width: 80, breakLongWords: true }).split('\n');
-    expect(Date.now() - started).toBeLessThan(2000);
-    expect(out).toHaveLength(Math.ceil(2_500_000 / 80));
-    expect(out[0]).toBe('é'.repeat(80));
-  });
+  it(
+    'breaks a huge non-ASCII word without freezing the page',
+    () => {
+      const growth = measureGrowth(
+        (chars) => 'é'.repeat(chars),
+        (text) => wrap(text, { width: 80, breakLongWords: true }),
+        { start: 1_000, max: 160_000 },
+      );
+      expect(growth.ok, growth.detail).toBe(true);
+      const out = wrap('é'.repeat(2_500_000), { width: 80, breakLongWords: true }).split('\n');
+      expect(out).toHaveLength(Math.ceil(2_500_000 / 80));
+      expect(out[0]).toBe('é'.repeat(80));
+    },
+    GROWTH_TIMEOUT,
+  );
 });
 
 describe('unwrapping', () => {

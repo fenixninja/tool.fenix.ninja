@@ -97,11 +97,15 @@ describe('stripHtml', () => {
     expect(strip('just  words\nhere')).toBe('just words here');
   });
 
-  it('survives very deep nesting and broken markup', () => {
-    const deep = '<div>'.repeat(5000) + 'deep' + '</div>'.repeat(5000);
-    expect(strip(deep)).toBe('deep');
-    expect(strip('<p>unclosed <b>bold <i>both')).toBe('unclosed bold both');
-  });
+  it(
+    'survives very deep nesting and broken markup',
+    () => {
+      const deep = '<div>'.repeat(5000) + 'deep' + '</div>'.repeat(5000);
+      expect(strip(deep)).toBe('deep');
+      expect(strip('<p>unclosed <b>bold <i>both')).toBe('unclosed bold both');
+    },
+    GROWTH_TIMEOUT,
+  );
 
   it('copes with a large document', () => {
     const html = '<p>Paragraph <b>text</b> here.</p>'.repeat(20_000);

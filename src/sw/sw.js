@@ -136,6 +136,30 @@ function isForSearchEngines(pathname) {
   );
 }
 
+const OAW_EXACT_PATHS = new Set([
+  '/mcp',
+  '/a2a',
+  '/agent-manifest.json',
+  '/llms.txt',
+  '/llms-full.txt',
+  '/tools.json',
+  '/openapi.json',
+]);
+
+function isOawPath(pathname) {
+  return (
+    OAW_EXACT_PATHS.has(pathname) ||
+    pathname.startsWith('/mcp/') ||
+    pathname.startsWith('/a2a/') ||
+    pathname.startsWith('/oauth/') ||
+    pathname.startsWith('/api/') ||
+    pathname.startsWith('/_md/') ||
+    pathname.startsWith('/schemas/') ||
+    pathname.startsWith('/networks/') ||
+    pathname.startsWith('/.well-known/')
+  );
+}
+
 function isPagePath(path) {
   return (
     typeof path === 'string' &&
@@ -147,7 +171,8 @@ function isPagePath(path) {
     !path.startsWith('/_next/') &&
     !path.startsWith(VENDOR_PREFIX) &&
     !path.startsWith('/_vercel/') &&
-    !path.startsWith('/_reports/')
+    !path.startsWith('/_reports/') &&
+    !isOawPath(path)
   );
 }
 
@@ -538,6 +563,8 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/_vercel/')) return;
   if (url.pathname.startsWith('/_reports/')) return;
   if (isForSearchEngines(url.pathname)) return;
+  if (isOawPath(url.pathname)) return;
+  if ((request.headers.get('accept') || '').toLowerCase().includes('text/markdown')) return;
   if (request.headers.has('range')) return;
 
   if (request.mode === 'navigate') {

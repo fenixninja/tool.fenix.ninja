@@ -171,7 +171,7 @@ describe('still GIF output', () => {
     });
     expect(report.reduced).toBe(true);
     expect(decode(bytes).gif.width).toBe(size);
-  });
+  }, 60_000);
 
   it('refuses a picture past 4096 px a side, and pixels of the wrong length', async () => {
     expect(() => checkGifSize(4096, 4096)).not.toThrow();

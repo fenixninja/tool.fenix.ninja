@@ -33,6 +33,7 @@ import {
   ToolLayout,
   useFieldValues,
   useToolFileTarget,
+  useWebMcpTool,
 } from '@/ui';
 import {
   buildIcsFromDraft,
@@ -288,6 +289,63 @@ export default function IcsCalendarTool() {
   const [query, setQuery] = useState<string>('');
   const [draft, setDraft] = useState<BuilderDraft>(INITIAL_DRAFT);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    readOnlyHint: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        text: { type: 'string' },
+        file: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+            mimeType: { type: 'string' },
+            base64: { type: 'string' },
+          },
+          required: ['name', 'base64'],
+          additionalProperties: false,
+        },
+        draft: { type: 'object' },
+      },
+      additionalProperties: false,
+    },
+    execute: async (input, context) => {
+      if (
+        context.options.mode === 'create' ||
+        (typeof input.draft === 'object' && input.draft !== null)
+      ) {
+        const merged = {
+          ...INITIAL_DRAFT,
+          ...(typeof input.draft === 'object' && input.draft !== null
+            ? (input.draft as Partial<BuilderDraft>)
+            : {}),
+        };
+        return buildIcsFromDraft(merged);
+      }
+      let raw = typeof input.text === 'string' ? input.text : '';
+      if (
+        !raw &&
+        typeof input.file === 'object' &&
+        input.file !== null &&
+        'name' in input.file &&
+        'base64' in input.file
+      ) {
+        const f = context.decodeFile(
+          input.file as { name: string; mimeType?: string; base64: string },
+        );
+        raw = await readText(f);
+      }
+      const out = parseIcs(raw);
+      if (!out.ok) throw new Error(out.error);
+      return {
+        calendar: out.calendar,
+        exported: exportCalendar(out.calendar, context.options.exportFormat),
+      };
+    },
+  });
 
   async function loadFile(file: File) {
     setFileError(null);

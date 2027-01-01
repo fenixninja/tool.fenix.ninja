@@ -25,6 +25,7 @@ import {
   useInputLimits,
   useRunShortcut,
   useToolRuntime,
+  useWebMcpTool,
 } from '@/ui';
 import type { CompressWorkerApi, Refusal } from './compress.worker';
 import {
@@ -173,6 +174,74 @@ export default function CompressPdf() {
   const sampleTicket = useRef(0);
   const runButton = useRef<HTMLButtonElement>(null);
   const hadBar = useRef(false);
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+            mimeType: { type: 'string' },
+            base64: { type: 'string' },
+          },
+          required: ['name', 'base64'],
+          additionalProperties: false,
+        },
+      },
+      required: ['file'],
+      additionalProperties: false,
+    },
+    execute: async (input, context) => {
+      const raw = input.file as { name: string; mimeType?: string; base64: string };
+      const file = context.decodeFile(raw);
+      const refusal = checkFile(file);
+      if (refusal) throw refusal;
+      const data = await readBytes(file);
+      const plan = planFor(context.options);
+      const outName = outputName(file.name);
+      if (plan.kind === 'optimize') {
+        const reply = unwrap(
+          await worker.run<Reply<'compress'>>(
+            (api) => api.compress(transfer(data, [data.buffer]), plan, () => {}),
+            context.signal,
+          ),
+        );
+        const outBlob =
+          reply.report.outcome === 'smaller' ? bytesToBlob(reply.bytes, 'application/pdf') : null;
+        return {
+          readout: optimizeReadout(reply.report, plan),
+          outputs: outBlob ? [await context.encodeFile({ name: outName, blob: outBlob })] : [],
+        };
+      }
+      const facts = unwrap(
+        await worker.run<Reply<'inspect'>>((api) => api.inspect(data.slice()), context.signal),
+      );
+      const pages = await drawPages(data, plan, context.signal, () => {});
+      const reply = unwrap(
+        await worker.run<Reply<'flatten'>>(
+          (api) =>
+            api.flatten(
+              transfer(
+                pages,
+                pages.map((page) => page.jpeg.buffer),
+              ),
+              transfer(data, [data.buffer]),
+            ),
+          context.signal,
+        ),
+      );
+      const outBlob =
+        reply.report.outcome === 'smaller' ? bytesToBlob(reply.bytes, 'application/pdf') : null;
+      return {
+        readout: flattenReadout(reply.report, facts.signed),
+        outputs: outBlob ? [await context.encodeFile({ name: outName, blob: outBlob })] : [],
+      };
+    },
+  });
 
   useEffect(
     () => () => {

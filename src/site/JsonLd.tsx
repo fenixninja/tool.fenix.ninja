@@ -1,3 +1,4 @@
+import { coerceValue, type Fields, type FieldValue } from '@/lib/fields';
 import { absoluteUrl, siteConfig } from '@/site.config';
 
 export const ORGANIZATION_ID = absoluteUrl('/#organization');
@@ -39,6 +40,51 @@ export function breadcrumbSchema(
       name: item.name,
       item: absoluteUrl(item.path),
     })),
+  };
+}
+
+/** Schema.org Action + EntryPoint + PropertyValueSpecification[] for a tool. */
+export function toolActionSchema(options: {
+  name: string;
+  urlTemplate: string;
+  httpMethod?: 'POST' | 'GET';
+  fields: Fields;
+  presetValues?: Readonly<Record<string, FieldValue>>;
+}): Record<string, unknown> {
+  const inputs = Object.entries(options.fields).map(([key, definition]) => {
+    const override = options.presetValues?.[key];
+    const defaultValue =
+      override === undefined ? definition.default : coerceValue(definition, override);
+    return {
+      '@type': 'PropertyValueSpecification',
+      valueName: key,
+      name: definition.label,
+      ...(definition.help ? { description: definition.help } : {}),
+      defaultValue,
+      ...(definition.kind === 'number'
+        ? {
+            ...(definition.min !== undefined ? { minValue: definition.min } : {}),
+            ...(definition.max !== undefined ? { maxValue: definition.max } : {}),
+            ...(definition.step !== undefined ? { stepValue: definition.step } : {}),
+          }
+        : {}),
+      ...(definition.kind === 'text' && definition.maxLength !== undefined
+        ? { valueMaxLength: definition.maxLength }
+        : {}),
+      ...(definition.kind === 'color' ? { valuePattern: '^#[0-9a-fA-F]{6}$' } : {}),
+    };
+  });
+
+  return {
+    '@type': 'Action',
+    name: options.name,
+    target: {
+      '@type': 'EntryPoint',
+      urlTemplate: options.urlTemplate,
+      contentType: 'application/json',
+      ...(options.httpMethod ? { httpMethod: options.httpMethod } : {}),
+    },
+    ...(inputs.length > 0 ? { input: inputs } : {}),
   };
 }
 

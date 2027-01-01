@@ -17,6 +17,7 @@ import {
   ToolLayout,
   useInputLimits,
   useToolRuntime,
+  useWebMcpTool,
 } from '@/ui';
 import type { CountReply, CountWorkerApi } from './count.worker';
 import { countsCsv, countsReadout, type CountResult } from './logic';
@@ -66,6 +67,56 @@ export default function PdfPageCounter() {
   const controller = useRef<AbortController | null>(null);
   // Counts what has been taken so far, between renders.
   const held = useRef({ count: 0, bytes: 0 });
+
+  useWebMcpTool({
+    kind: 'custom',
+    readOnlyHint: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        files: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              mimeType: { type: 'string' },
+              base64: { type: 'string' },
+            },
+            required: ['name', 'base64'],
+            additionalProperties: false,
+          },
+          minItems: 1,
+        },
+      },
+      required: ['files'],
+      additionalProperties: false,
+    },
+    execute: async (input, context) => {
+      const rawFiles = Array.isArray(input.files) ? input.files : input.file ? [input.file] : [];
+      const decoded = rawFiles
+        .filter(
+          (item): item is { name: string; mimeType?: string; base64: string } =>
+            typeof item === 'object' &&
+            item !== null &&
+            typeof (item as { name?: unknown }).name === 'string' &&
+            typeof (item as { base64?: unknown }).base64 === 'string',
+        )
+        .map((item) => context.decodeFile(item));
+      const intake = admit(decoded);
+      if (intake.refused.length > 0) throw new Error(intake.refused[0]);
+      const out: CountResult[] = [];
+      for (const file of intake.accepted) {
+        context.signal.throwIfAborted();
+        out.push(await countOne(file, context.signal));
+      }
+      return {
+        results: out,
+        readout: countsReadout(out),
+        csv: countsCsv(out),
+      };
+    },
+  });
 
   // One counting loop at a time; Clear aborts it and the next file starts a new one.
   async function drain() {

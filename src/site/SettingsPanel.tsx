@@ -4,20 +4,14 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { clearAllSiteStorage } from '@/lib/storage';
 import { siteConfig } from '@/site.config';
 import { Button } from '@/ui/Button';
-import { Segmented, Toggle } from '@/ui/controls';
+import { Toggle } from '@/ui/controls';
 import { useMounted, useStore } from '@/ui/store-hooks';
 import { toast } from '@/ui/toast';
 import { offlineSupported, useOfflineState } from './offline-client';
 import { forgetSavedPages, listSavedPages } from './offline-manage';
 import { ErrorReportSettings } from './ErrorReportSettings';
-import { favoritesStore, recentsStore, settingsStore, type ThemeChoice } from './user-data';
+import { favoritesStore, recentsStore, settingsStore } from './user-data';
 import { s } from '@/strings/site/settings';
-
-const THEMES: readonly { value: ThemeChoice; label: string }[] = [
-  { value: 'system', label: s.matchSystem },
-  { value: 'light', label: s.light },
-  { value: 'dark', label: s.dark },
-];
 
 function Row({
   title,
@@ -68,15 +62,6 @@ export function SettingsPanel() {
           {s.appearance}
         </h2>
         <div className="divide-y divide-line rounded-lg border border-line bg-surface">
-          <Row title={s.theme} description={s.lightDarkOrWhatever}>
-            <Segmented
-              label={s.theme}
-              hideLabel
-              value={settings.theme}
-              options={THEMES}
-              onChange={(theme) => settingsStore.set((current) => ({ ...current, theme }))}
-            />
-          </Row>
           <Row title={s.reduceMotion} description={s.turnsOffTransitionsAnd}>
             <Toggle
               label={s.reduceMotion}

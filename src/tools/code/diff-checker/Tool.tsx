@@ -21,6 +21,7 @@ import {
   useInputLimits,
   useLiveResult,
   useToolRuntime,
+  useWebMcpTool,
 } from '@/ui';
 import type { DiffOutcome, DiffWorkerApi } from './diff.worker';
 import { DiffView } from './DiffView';
@@ -47,6 +48,35 @@ export default function DiffChecker() {
   const [original, setOriginal] = useState('');
   const [changed, setChanged] = useState('');
   const [slow, setSlow] = useState(false);
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    readOnlyHint: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        original: { type: 'string' },
+        changed: { type: 'string' },
+      },
+      required: ['original', 'changed'],
+      additionalProperties: false,
+    },
+    execute: async (input, context) => {
+      const a = typeof input.original === 'string' ? input.original : '';
+      const b = typeof input.changed === 'string' ? input.changed : '';
+      const errA = checkText(a);
+      if (errA) throw errA;
+      const errB = checkText(b);
+      if (errB) throw errB;
+      const out = await worker.run<DiffOutcome>(
+        (api) => api.run(a, b, context.options),
+        context.signal,
+      );
+      if (!out.ok) throw new ToolError(out.message, { detail: out.detail });
+      return out;
+    },
+  });
 
   const job = useMemo(() => ({ original, changed, options: values }), [original, changed, values]);
   const { outcome, pending } = useLiveResult(

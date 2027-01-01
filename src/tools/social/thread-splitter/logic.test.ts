@@ -1,5 +1,6 @@
 import { measure } from '@/engines/post-length';
 import { defaultValues } from '@/lib/fields';
+import { GROWTH_TIMEOUT, measureGrowth } from '@/lib/growth';
 import { describe, expect, it } from 'vitest';
 import { platformRule, splitThread, transform, type SplitOptions } from './logic';
 import { fields, type Options } from './options';
@@ -129,13 +130,20 @@ describe('splitThread', () => {
     );
   });
 
-  it('handles a long text quickly', () => {
-    const big = essay.repeat(150);
-    const started = performance.now();
-    const posts = splitThread(big, opts()).posts;
-    expect(performance.now() - started).toBeLessThan(5000);
-    assertWithin(posts, opts());
-  });
+  it(
+    'handles a long text quickly',
+    () => {
+      const growth = measureGrowth(
+        (repeats) => essay.repeat(repeats),
+        (text) => splitThread(text, opts()).posts,
+        { start: 10, max: 160 },
+      );
+      expect(growth.ok, growth.detail).toBe(true);
+      const posts = splitThread(essay.repeat(150), opts()).posts;
+      assertWithin(posts, opts());
+    },
+    GROWTH_TIMEOUT,
+  );
 });
 
 describe('transform', () => {

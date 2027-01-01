@@ -17,6 +17,7 @@ import {
   useFieldValues,
   useRunShortcut,
   useToolRuntime,
+  useWebMcpTool,
 } from '@/ui';
 import { formatBlocks, generateBlocks, measure } from './logic';
 import { fields } from './options';
@@ -38,6 +39,21 @@ export default function LoremIpsumGenerator() {
   const { values, set } = useFieldValues(fields);
   const runtime = useToolRuntime();
   const [round, setRound] = useState(0);
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    execute: (_input, context) => {
+      const blocks = generateBlocks(context.options);
+      const stats = measure(blocks);
+      return {
+        text: formatBlocks(blocks, context.options.format),
+        filename: FILENAME[context.options.format],
+        mimeType: MIME[context.options.format],
+        ...stats,
+      };
+    },
+  });
 
   const outcome = useMemo<Outcome>(() => {
     void round;

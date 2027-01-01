@@ -27,6 +27,7 @@ import {
   ToolLayout,
   useFieldValues,
   useToolRuntime,
+  useWebMcpTool,
 } from '@/ui';
 import type { FieldState } from '@/ui';
 
@@ -112,6 +113,13 @@ export function CalculatorShell<F extends Fields>({
   const state = useFieldValues(fields, { persist, initialValues });
   const { values, set, reset, pristine } = state;
   const runtime = useToolRuntime();
+
+  useWebMcpTool<F>({
+    kind: 'calculator',
+    fields,
+    compute,
+    initialValues,
+  });
 
   const outcome = useMemo(() => {
     try {

@@ -36,6 +36,7 @@ import {
   useFieldValues,
   useInputLimits,
   useToolRuntime,
+  useWebMcpTool,
 } from '@/ui';
 import { useWritableFormat, WritableFormatNotice } from '@/ui/image-formats';
 import { Controls } from './Controls';
@@ -127,6 +128,120 @@ type Picture = {
 
 export default function ScreenshotStudio() {
   const format = useWritableFormat(allFields, 'format', TYPE_OF, PREFERRED);
+  const { checkFile } = useInputLimits();
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields: allFields,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+            mimeType: { type: 'string' },
+            base64: { type: 'string' },
+          },
+          required: ['name', 'base64'],
+          additionalProperties: false,
+        },
+      },
+      additionalProperties: false,
+    },
+    execute: async (input, context) => {
+      let bitmap: ImageBitmap;
+      let name = s.sampleName;
+      if (
+        typeof input.file === 'object' &&
+        input.file !== null &&
+        'name' in input.file &&
+        'base64' in input.file
+      ) {
+        const file = context.decodeFile(
+          input.file as { name: string; mimeType?: string; base64: string },
+        );
+        const refusal = checkFile(file);
+        if (refusal) throw refusal;
+        bitmap = await decodeBitmap(file, { signal: context.signal });
+        name = file.name;
+      } else {
+        const { drawSample, SAMPLE_SIZE } = await import('./sample');
+        const sampleCanvas = document.createElement('canvas');
+        sampleCanvas.width = SAMPLE_SIZE.width;
+        sampleCanvas.height = SAMPLE_SIZE.height;
+        try {
+          const ctx = sampleCanvas.getContext('2d');
+          if (!ctx) throw new ToolError(s.noDrawing);
+          drawSample(ctx);
+          bitmap = await createImageBitmap(sampleCanvas);
+        } finally {
+          releaseCanvas(sampleCanvas);
+        }
+      }
+
+      let canvas: HTMLCanvasElement | null = null;
+      try {
+        checkSource(bitmap);
+        const opts = context.options;
+        const layout = layoutStudio(
+          { width: bitmap.width, height: bitmap.height },
+          {
+            aspect: opts.aspect,
+            padding: opts.padding,
+            radius: opts.radius,
+            shadow: opts.shadow,
+            inset: opts.inset,
+            bar: opts.bar,
+          },
+        );
+        const metrics = metricsOf({ width: bitmap.width, height: bitmap.height });
+        const backdrop = backdropOf({
+          background: opts.background,
+          preset: opts.preset,
+          solid: opts.solid,
+          from: opts.from,
+          to: opts.to,
+          angle: opts.angle,
+        });
+        const type = TYPE_OF[opts.format];
+        const plan = planExport(layout.canvas, Number(opts.scale), maxCanvasPixels());
+        const barStyle: BarStyle = layout.bar ? (opts.bar as BarStyle) : 'none';
+        canvas = document.createElement('canvas');
+        canvas.width = plan.width;
+        canvas.height = plan.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new ToolError(s.noDrawing);
+        drawStudio(
+          ctx,
+          {
+            layout,
+            backdrop,
+            bar: barStyle,
+            redact: opts.redact,
+            marks: NO_MARKS.present,
+            metrics,
+            screen: { image: bitmap, width: bitmap.width, height: bitmap.height },
+            flatten: flattenColor(type, backdrop),
+          },
+          plan.scaleX,
+          plan.scaleY,
+          null,
+        );
+        const { encodeCanvas } = await import('@/engines/image-canvas');
+        const blob = await encodeCanvas(canvas, { type, quality: opts.quality });
+        return {
+          width: plan.width,
+          height: plan.height,
+          outputs: [await context.encodeFile({ name: studioName(name, type), blob })],
+        };
+      } finally {
+        bitmap.close();
+        releaseCanvas(canvas);
+      }
+    },
+  });
+
   // A moment on a first visit, while the browser is asked which formats it writes.
   if (!format.fields) return null;
   return (

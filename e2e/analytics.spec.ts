@@ -377,7 +377,10 @@ test.describe('page-view counting is on in this build', () => {
     await expect(toggle).toBeChecked();
     await toggle.uncheck();
 
-    await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy', exact: true }).click();
+    await page.getByRole('banner').getByRole('link', { name: /home$/i }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await page.getByRole('main').getByRole('link', { name: 'Read how privacy works here' }).click();
+    await expect(page).toHaveURL(/\/privacy\/$/);
     await expect(page.locator('[data-analytics="on"]')).toContainText(
       'web analytics service of the company that hosts the site',
     );

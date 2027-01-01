@@ -1,5 +1,7 @@
 import {
+  lookupTranslation,
   registerStrings,
+  setLocale,
   type StringTable,
   type StringValue,
   type Translation,
@@ -55,4 +57,12 @@ export function spanishCategory(
 
 export function spanishTool(id: string): { title?: string; short?: string } | undefined {
   return es.tools[id];
+}
+
+export function setStringsLocale(locale: 'en' | 'es'): void {
+  setLocale(locale);
+}
+
+export function spanishSiteString(ns: string, k: string): StringValue | undefined {
+  return lookupTranslation(ns, k, 'es');
 }

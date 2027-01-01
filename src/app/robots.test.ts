@@ -29,7 +29,13 @@ describe('robots.txt', () => {
       NEXT_PUBLIC_ALLOW_INDEXING: 'true',
       NEXT_PUBLIC_SITE_URL: 'https://www.example.org/',
     });
-    expect(result.rules).toEqual([{ userAgent: '*', allow: '/' }]);
+    expect(result.rules).toEqual([
+      {
+        userAgent: '*',
+        allow: '/',
+        other: { 'Content-Signal': 'search=yes, ai-input=yes, ai-train=no' },
+      },
+    ]);
     expect(result.sitemap).toBe('https://www.example.org/sitemap.xml');
     expect(result.host).toBeUndefined();
   });

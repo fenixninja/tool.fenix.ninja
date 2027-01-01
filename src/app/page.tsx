@@ -194,7 +194,7 @@ function CategoryJobs() {
       <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
         {s.everyCategoryAtAGlance}
       </p>
-      <div className="mt-4 overflow-hidden rounded-lg border border-line shadow-lift">
+      <div className="mt-4 overflow-x-auto rounded-lg border border-line shadow-lift">
         <table className="w-full border-collapse text-left text-[13px] leading-snug">
           <caption className="sr-only">{s.jobsTableCaption}</caption>
           <thead className="bg-sunken text-ink-soft">

@@ -17,6 +17,7 @@ import {
   useDebouncedValue,
   useFieldValues,
   useInputLimits,
+  useWebMcpTool,
 } from '@/ui';
 import { renderStyles } from './logic';
 import { fields } from './options';
@@ -32,6 +33,26 @@ export default function FancyTextGenerator() {
   const { checkText } = useInputLimits();
   const [text, setText] = useState('');
   const [refusal, setRefusal] = useState<ToolError | null>(null);
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    readOnlyHint: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        text: { type: 'string' },
+      },
+      required: ['text'],
+      additionalProperties: false,
+    },
+    execute: (input, context) => {
+      const source = typeof input.text === 'string' ? input.text : '';
+      const err = checkText(source);
+      if (err) throw err;
+      return { results: renderStyles(source, context.options.group) };
+    },
+  });
   const settled = useDebouncedValue(text, 80);
   const results = useMemo(() => renderStyles(settled, values.group), [settled, values.group]);
 

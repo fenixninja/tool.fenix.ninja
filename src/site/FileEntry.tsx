@@ -120,7 +120,7 @@ export function OpenFileButton({ className }: { className?: string }) {
         data-file-open=""
         aria-keyshortcuts="Control+O Meta+O"
         className={cx(
-          'flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-ink-soft shade hover:bg-sunken hover:text-ink',
+          'flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-ink-soft shade hover:bg-sunken hover:text-ink max-[20rem]:size-7 max-[20rem]:justify-center max-[20rem]:px-0',
           className,
         )}
       >

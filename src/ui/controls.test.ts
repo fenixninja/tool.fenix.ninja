@@ -2,7 +2,7 @@
 import { act, createElement, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { localeGroupSeparator } from '@/lib/number-text';
+import { localeGroupSeparator, numberText } from '@/lib/number-text';
 import { NumberInput, Select, TextArea, TextInput, type NumberInputProps } from './controls';
 
 /*
@@ -158,10 +158,10 @@ describe('NumberInput on a touch screen', () => {
     const button = signButton() as HTMLButtonElement;
     act(() => button.click());
     expect(changes.at(-1)).toBe(-12.5);
-    expect(input.value).toBe('-12.5');
+    expect(input.value).toBe(numberText(-12.5));
     act(() => button.click());
     expect(changes.at(-1)).toBe(12.5);
-    expect(input.value).toBe('12.5');
+    expect(input.value).toBe(numberText(12.5));
   });
 
   it('starts a negative number in an empty field', () => {

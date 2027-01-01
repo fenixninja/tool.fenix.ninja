@@ -517,31 +517,33 @@ test.describe('page frame', () => {
     expect(pixels.size).toEqual([180, 180]);
     for (const [r, g, b, a] of pixels.points) {
       expect(a).toBe(255);
-      // The mark's teal, #0b7c78, give or take colour management.
-      expect(Math.abs(r! - 0x0b) + Math.abs(g! - 0x7c) + Math.abs(b! - 0x78)).toBeLessThan(12);
+      // The mark's orange, #F25C1F, give or take colour management.
+      expect(Math.abs(r! - 0xf2) + Math.abs(g! - 0x5c) + Math.abs(b! - 0x1f)).toBeLessThan(12);
     }
   });
 
-  test('the browser bar colour follows the theme the visitor chose', async ({ page }) => {
-    await page.goto('/');
-    await appReady(page);
+  test('the browser bar colour matches the dark theme', async ({ page }) => {
     const state = () =>
       page.evaluate(() => ({
         theme: document.documentElement.dataset.theme,
-        color: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content,
+        color: document
+          .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+          ?.content.toLowerCase(),
       }));
-    const colors = { light: '#fbfaf7', dark: '#0f1217' } as Record<string, string>;
 
-    for (let turn = 0; turn < 2; turn++) {
-      const before = await state();
-      await page.getByRole('button', { name: 'Switch between light and dark theme' }).click();
-      await expect.poll(async () => (await state()).theme).not.toBe(before.theme);
-      const after = await state();
-      expect(after.color).toBe(colors[after.theme!]);
-      // From the first paint too, before the app starts.
-      await page.reload();
-      expect(await state()).toEqual(after);
-    }
+    await page.addInitScript(
+      ([key, value]) => {
+        localStorage.setItem(key!, value!);
+      },
+      [`${siteConfig.storagePrefix}.settings`, JSON.stringify({ theme: 'light' })],
+    );
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    expect(await state()).toEqual({ theme: 'dark', color: '#0f0f0f' });
+    await appReady(page);
+    expect(await state()).toEqual({ theme: 'dark', color: '#0f0f0f' });
+    // From the first paint too, before the app starts.
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    expect(await state()).toEqual({ theme: 'dark', color: '#0f0f0f' });
   });
 
   test('leaving a page while links prefetch reports no errors', async ({ page }) => {

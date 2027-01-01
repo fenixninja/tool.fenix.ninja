@@ -188,4 +188,54 @@ describe('createStaticServer', () => {
       await server.close();
     }
   });
+
+  it('serves .md mirrors with text/markdown, Vary, and Content-Signal, and extensionless .well-known files with 200 and vercel.json MIME types', async () => {
+    const dir = makeSite('oaw');
+    mkdirSync(path.join(dir, '_md', 'code', 'json-formatter'), { recursive: true });
+    mkdirSync(path.join(dir, '.well-known'), { recursive: true });
+    writeFileSync(path.join(dir, '_md', 'index.md'), '# Home\n');
+    writeFileSync(
+      path.join(dir, '_md', 'code', 'json-formatter', 'index.md'),
+      '# JSON Formatter\n',
+    );
+    writeFileSync(
+      path.join(dir, '.well-known', 'http-message-signatures-directory'),
+      '{"keys":[]}',
+    );
+    writeFileSync(path.join(dir, '.well-known', 'oauth-protected-resource'), '{"resource":"x"}');
+    writeFileSync(path.join(dir, '.well-known', 'oauth-authorization-server'), '{"issuer":"x"}');
+
+    const server = await startServer({ dir });
+    try {
+      for (const mdPath of ['/_md/index.md', '/_md/code/json-formatter/index.md']) {
+        const res = await fetch(`${server.baseUrl}${mdPath}`, { redirect: 'manual' });
+        expect(res.status, mdPath).toBe(200);
+        expect(res.headers.get('content-type'), mdPath).toBe('text/markdown; charset=utf-8');
+        expect(res.headers.get('vary'), mdPath).toBe('Accept');
+        expect(res.headers.get('content-signal'), mdPath).toBe(
+          'search=yes, ai-input=yes, ai-train=no',
+        );
+        expect(res.headers.get('cross-origin-resource-policy'), mdPath).toBe('cross-origin');
+      }
+
+      const wellKnownExpectations = [
+        [
+          '/.well-known/http-message-signatures-directory',
+          'application/http-message-signatures-directory+json; charset=utf-8',
+        ],
+        ['/.well-known/oauth-protected-resource', 'application/json; charset=utf-8'],
+        ['/.well-known/oauth-authorization-server', 'application/json; charset=utf-8'],
+      ];
+      for (const [wkPath, expectedMime] of wellKnownExpectations) {
+        const res = await fetch(`${server.baseUrl}${wkPath}`, { redirect: 'manual' });
+        expect(res.status, wkPath).toBe(200);
+        expect(res.headers.get('location'), wkPath).toBeNull();
+        expect(res.headers.get('content-type'), wkPath).toBe(expectedMime);
+        expect(res.headers.get('cross-origin-resource-policy'), wkPath).toBe('cross-origin');
+        expect(JSON.parse(await res.text())).toBeTypeOf('object');
+      }
+    } finally {
+      await server.close();
+    }
+  });
 });

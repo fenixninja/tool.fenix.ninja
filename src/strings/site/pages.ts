@@ -188,6 +188,56 @@ export const s = defineStrings('site/pages', {
       ? `- [${name}](${url}) (${pluralize(primary, 'tool')}, ${pluralize(shortcuts, 'shortcut')}): ${description}`
       : `- [${name}](${url}) (${pluralize(primary, 'tool')}): ${description}`,
   llmsPopularHeading: '## Popular Tools',
+  llmsDiscoveryHeading: '## Agent & Machine Discovery',
+  llmsFullLink: (url: string, total: number) =>
+    `- [Full Tool Catalog (Text)](${url}): Complete reference for all ${total} tools with execution tiers, options, limits and steps`,
+  llmsOpenApiLink: (url: string) =>
+    `- [OpenAPI 3.1.0 Specification](${url}): Machine-readable REST, MCP and A2A API schema for remote-callable tools`,
+  llmsAgentCardLink: (url: string) =>
+    `- [A2A Agent Card](${url}): Agent2Agent discovery card with capabilities, authentication schemes and 12 category skills`,
+  llmsMcpManifestLink: (url: string) =>
+    `- [MCP Server Manifest](${url}): Model Context Protocol Streamable HTTP (2025-03-26) discovery document`,
+  llmsAgentManifestLink: (url: string) =>
+    `- [WWAW Agent Manifest](${url}): Hybrid browser-first runtime manifest and router network graph`,
+  llmsToolSchemasNote: (templateUrl: string) =>
+    `- Per-tool JSON Schema (Draft 2020-12): \`${templateUrl}\``,
+  llmsMarkdownNegotiation: (mdIndexUrl: string) =>
+    `- Content negotiation: Send \`Accept: text/markdown\` on any site route or browse \`${mdIndexUrl}\` directly for clean Markdown mirrors`,
+  llmsTiersHeading: '## Execution Tiers & Privacy',
+  llmsWebMcpSummary: (total: number) =>
+    `- Browser-local execution (WebMCP \`navigator.modelContext\`, Tiers A, B and C — all ${total} tools): Runs 100% locally inside the browser tab with zero file uploads, no cookies and no fees.`,
+  llmsRemoteSummary: (
+    mcpUrl: string,
+    mcpCategoryUrl: string,
+    a2aUrl: string,
+    restUrl: string,
+    remoteCount: number,
+    browserOnlyCount: number,
+  ) =>
+    `- Opt-in stateless remote execution (Tiers A and supported B — ${remoteCount} routes): Available over MCP Streamable HTTP (\`${mcpUrl}\`, \`${mcpCategoryUrl}\`), A2A (\`${a2aUrl}\`) and REST (\`${restUrl}\`). Requests are stateless and non-retaining; the ${browserOnlyCount} Tier C browser-only routes (Canvas, WebAudio, MediaRecorder, WebCodecs) run strictly in-browser.`,
+  llmsFullTitle: (name: string) => `# ${name} — Full Tool Reference`,
+  llmsFullSummary: (
+    name: string,
+    url: string,
+    total: number,
+    primary: number,
+    shortcuts: number,
+    categories: number,
+  ) =>
+    `> Complete catalog of all ${total} tools (${primary} primary, ${shortcuts} shortcuts) across ${categories} categories on ${name} (${url}).`,
+  llmsFullCategoryHeading: (name: string, id: string, count: number) =>
+    `## ${name} (/${id}/, ${pluralize(count, 'tool')})`,
+  llmsFullUrlLabel: 'URL',
+  llmsFullTierLabel: 'Execution tier',
+  llmsFullChannelsLabel: 'Callable via',
+  llmsFullPresetOfLabel: 'Preset of',
+  llmsFullSchemaLabel: 'Schema',
+  llmsFullAcceptsLabel: 'Accepts',
+  llmsFullProducesLabel: 'Produces',
+  llmsFullLimitsLabel: 'Limits',
+  llmsFullHowItWorksLabel: 'How it works',
+  llmsFullFieldsLabel: 'Options',
+  llmsFullNoOptions: 'none',
 });
 
 export type FaqItem = {

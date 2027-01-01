@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import { lookupTranslation } from '@/lib/strings';
 import { getEsModule, setAppLocale, syncInitialLocale, useAppLocale } from './locale-store';
 
 /** Keeps the client string tables and <html lang> aligned with the browser or saved locale. */
@@ -31,7 +30,7 @@ export function LocaleToggle({
       onClick={() => setAppLocale(next)}
       aria-label={`${code} — ${label}`}
       title={label}
-      className="flex h-8 shrink-0 press-small items-center justify-center rounded-[8px] border border-line-strong bg-surface px-2 font-mono text-[11px] font-medium text-ink-soft uppercase hover:border-accent-line hover:bg-accent-soft hover:text-ink"
+      className="flex h-9 shrink-0 press-small items-center justify-center rounded-[8px] border border-line-strong bg-surface px-2 font-mono text-[11px] font-medium text-ink-soft uppercase hover:border-accent-line hover:bg-accent-soft hover:text-ink max-[20rem]:h-7 max-[20rem]:px-1.5"
     >
       {code}
     </button>
@@ -52,7 +51,7 @@ export function T({
 }) {
   const locale = useAppLocale();
   if (locale === 'es') {
-    const value = lookupTranslation(ns, k, 'es');
+    const value = getEsModule()?.spanishSiteString(ns, k);
     if (typeof value === 'function') {
       return <>{(value as (...a: readonly (string | number)[]) => string)(...(args ?? []))}</>;
     }

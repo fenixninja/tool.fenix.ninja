@@ -2,17 +2,27 @@ import { describe, expect, it } from 'vitest';
 import { GET as getLlmsTxt } from '@/app/llms.txt/route';
 import { GET as getToolsJson } from '@/app/tools.json/route';
 import { categories } from '@/content/categories';
-import { allTools, primaryToolsInCategory, presetToolsInCategory } from './registry';
+import { callableChannelsOf, isRemoteCallable, tierOf } from '@/oaw/tiers';
+import { absoluteUrl } from '@/site.config';
+import { allTools, getToolById, primaryToolsInCategory, presetToolsInCategory } from './registry';
 import { buildToolsCatalog, TOOLS_CATALOG_VERSION } from './tools-catalog';
 
 describe('tools.json catalog', () => {
   const catalog = buildToolsCatalog();
 
   it('counts every tool and preset accurately across the site and per category', () => {
-    expect(catalog.version).toBe(TOOLS_CATALOG_VERSION);
+    expect(TOOLS_CATALOG_VERSION).toBe(1);
+    expect(catalog.version).toBe(1);
     expect(catalog.site.offline).toBe(true);
     expect(catalog.site.uploads).toBe(false);
     expect(catalog.site.license).toBe('MIT');
+    expect(catalog.site.remoteApi).toEqual({
+      stateless: true,
+      mcpUrl: absoluteUrl('/mcp'),
+      a2aUrl: absoluteUrl('/a2a'),
+      openapiUrl: absoluteUrl('/openapi.json'),
+      tiers: ['A', 'B'],
+    });
 
     expect(catalog.tools).toHaveLength(allTools.length);
     expect(catalog.toolCount).toBe(allTools.length);
@@ -65,6 +75,46 @@ describe('tools.json catalog', () => {
     const videoMerger = byId.get('media/video-merger');
     expect(videoMerger).toBeDefined();
     expect(videoMerger?.flags).toContain('needsWorker');
+  });
+
+  it('exposes OAW executionTier, callableVia, schemaUrl, and presetValues across all tools', () => {
+    const byId = new Map(catalog.tools.map((tool) => [tool.id, tool]));
+
+    for (const entry of catalog.tools) {
+      const resolved = getToolById(entry.id);
+      expect(resolved, entry.id).toBeDefined();
+      expect(entry.executionTier, entry.id).toBe(tierOf(resolved!));
+      expect(entry.callableVia, entry.id).toEqual(callableChannelsOf(resolved!));
+      expect(entry.schemaUrl, entry.id).toBe(absoluteUrl(`/schemas/tools/${entry.id}.json`));
+      expect(entry.callableVia, entry.id).toContain('webmcp');
+      if (isRemoteCallable(resolved!)) {
+        expect(entry.callableVia, entry.id).toEqual(['webmcp', 'mcp', 'a2a', 'rest']);
+      } else {
+        expect(entry.callableVia, entry.id).toEqual(['webmcp']);
+      }
+      if (resolved!.preset) {
+        expect(entry.presetValues, entry.id).toEqual(resolved!.preset.values);
+      } else {
+        expect(entry.presetValues, entry.id).toBeUndefined();
+      }
+    }
+
+    expect(byId.get('code/json-formatter')).toMatchObject({
+      executionTier: 'isomorphic',
+      callableVia: ['webmcp', 'mcp', 'a2a', 'rest'],
+    });
+    expect(byId.get('pdf/merge-pdf')).toMatchObject({
+      executionTier: 'worker-wasm',
+      callableVia: ['webmcp', 'mcp', 'a2a', 'rest'],
+    });
+    expect(byId.get('pdf/protect-pdf')).toMatchObject({
+      executionTier: 'worker-wasm',
+      callableVia: ['webmcp'],
+    });
+    expect(byId.get('image/image-resizer')).toMatchObject({
+      executionTier: 'browser-only',
+      callableVia: ['webmcp'],
+    });
   });
 
   it('serves JSON from /tools.json and links it from /llms.txt', async () => {

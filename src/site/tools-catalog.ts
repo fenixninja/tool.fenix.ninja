@@ -6,8 +6,17 @@
  */
 import { categories, type CategoryId } from '@/content/categories';
 import { groupTools } from '@/content/category-groups';
+import type { FieldValue } from '@/lib/fields';
 import type { AcceptToken, TextSignal, ToolIntent } from '@/lib/file-kinds';
-import { TOOL_FLAGS, toolId, toolPath, type ResolvedTool, type ToolFlags } from '@/lib/tool';
+import {
+  TOOL_FLAGS,
+  toolId,
+  toolPath,
+  type ResolvedTool,
+  type ToolFlags,
+  type ToolLimits,
+} from '@/lib/tool';
+import { callableChannelsOf, tierOf, type CallableChannel, type ExecutionTier } from '@/oaw/tiers';
 import { absoluteUrl, siteConfig } from '@/site.config';
 import { allTools, presetToolsInCategory, primaryToolsInCategory } from './registry';
 
@@ -54,6 +63,11 @@ export type ToolsCatalogEntry = {
     kinds: AcceptToken[];
   };
   flags?: (keyof ToolFlags)[];
+  executionTier: ExecutionTier;
+  callableVia: CallableChannel[];
+  schemaUrl: string;
+  limits?: ToolLimits;
+  presetValues?: Readonly<Record<string, FieldValue>>;
 };
 
 export type ToolsCatalogFile = {
@@ -66,6 +80,13 @@ export type ToolsCatalogFile = {
     repository?: string;
     offline: true;
     uploads: false;
+    remoteApi: {
+      stateless: true;
+      mcpUrl: string;
+      a2aUrl: string;
+      openapiUrl: string;
+      tiers: ('A' | 'B')[];
+    };
   };
   toolCount: number;
   primaryToolCount: number;
@@ -139,6 +160,11 @@ export function buildToolsCatalog(): ToolsCatalogFile {
         : {}),
       ...(tool.produces ? { produces: { kinds: [...tool.produces.kinds] } } : {}),
       ...(flags.length > 0 ? { flags } : {}),
+      executionTier: tierOf(tool),
+      callableVia: callableChannelsOf(tool),
+      schemaUrl: absoluteUrl(`/schemas/tools/${id}.json`),
+      ...(tool.limits ? { limits: { ...tool.limits } } : {}),
+      ...(tool.preset ? { presetValues: { ...tool.preset.values } } : {}),
     };
   });
 
@@ -154,6 +180,13 @@ export function buildToolsCatalog(): ToolsCatalogFile {
       ...(siteConfig.repoUrl ? { repository: siteConfig.repoUrl } : {}),
       offline: true,
       uploads: false,
+      remoteApi: {
+        stateless: true,
+        mcpUrl: absoluteUrl('/mcp'),
+        a2aUrl: absoluteUrl('/a2a'),
+        openapiUrl: absoluteUrl('/openapi.json'),
+        tiers: ['A', 'B'],
+      },
     },
     toolCount: tools.length,
     primaryToolCount: tools.length - shortcutCount,

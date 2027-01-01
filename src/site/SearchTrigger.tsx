@@ -42,7 +42,7 @@ export function SearchTrigger({
         type="button"
         data-palette-trigger
         aria-label={label}
-        className="flex size-9 press-small items-center justify-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink sm:hidden [&>svg]:size-[1.125rem]"
+        className="flex size-9 shrink-0 press-small items-center justify-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink max-[20rem]:size-7 sm:hidden [&>svg]:size-[1.125rem]"
       >
         {icon}
       </button>

@@ -5,7 +5,10 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ComponentType, ReactNode } from 'react';
 import { getCategory, type CategoryId } from '@/content/categories';
+import { allToolFields } from '@/generated/all-fields';
+import { kindsForToken } from '@/lib/file-kinds';
 import { toolId, toolPath, type ResolvedTool } from '@/lib/tool';
+import { isRemoteCallable } from '@/oaw/tiers';
 import { absoluteUrl, siteConfig } from '@/site.config';
 import { CategoryMark } from './CategoryIcon';
 import { Faq } from './Faq';
@@ -15,6 +18,7 @@ import {
   JsonLd,
   ORGANIZATION_ID,
   organizationSchema,
+  toolActionSchema,
   WEBSITE_ID,
 } from './JsonLd';
 import { Link } from './Link';
@@ -53,7 +57,19 @@ export async function toolMetadata(
 
 function structuredData(tool: ResolvedTool) {
   const category = getCategory(tool.category);
+  const id = toolId(tool);
   const url = absoluteUrl(toolPath(tool));
+  const fields = allToolFields[tool.host] ?? {};
+  const remote = isRemoteCallable(tool);
+  const formatSet = new Set<string>();
+  for (const token of tool.accepts?.kinds ?? []) {
+    for (const kind of kindsForToken(token)) formatSet.add(kind.id);
+  }
+  for (const token of tool.produces?.kinds ?? []) {
+    for (const kind of kindsForToken(token)) formatSet.add(kind.id);
+  }
+  const encodingFormat = [...formatSet];
+
   const graph: Record<string, unknown>[] = [
     organizationSchema(),
     {
@@ -68,6 +84,15 @@ function structuredData(tool: ResolvedTool) {
       browserRequirements: s.requiresAModernWeb,
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      ...(tool.howItWorks.length > 0 ? { featureList: [...tool.howItWorks] } : {}),
+      ...(encodingFormat.length > 0 ? { encodingFormat } : {}),
+      potentialAction: toolActionSchema({
+        name: tool.accepts?.action ?? tool.title,
+        urlTemplate: remote ? absoluteUrl(`/api/tools/${id}`) : url,
+        ...(remote ? { httpMethod: 'POST' as const } : {}),
+        fields,
+        ...(tool.preset ? { presetValues: tool.preset.values } : {}),
+      }),
       isPartOf: { '@id': WEBSITE_ID },
       publisher: { '@id': ORGANIZATION_ID },
     },

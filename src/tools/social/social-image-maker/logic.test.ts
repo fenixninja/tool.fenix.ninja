@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GROWTH_TIMEOUT, measureGrowth } from '@/lib/growth';
 import {
   contrastRatio,
   coverRect,
@@ -142,13 +143,20 @@ describe('wrapText', () => {
     expect(wrapText('aaaaaa', 60, 20, 'bold', measure)).toEqual(['aaaaa', 'a']);
   });
 
-  it('handles very long input quickly', () => {
-    const long = 'word '.repeat(20_000);
-    const started = performance.now();
-    const lines = wrapText(long, 500, 20, 'normal', measure);
-    expect(lines.length).toBeGreaterThan(1000);
-    expect(performance.now() - started).toBeLessThan(2000);
-  });
+  it(
+    'handles very long input quickly',
+    () => {
+      const growth = measureGrowth(
+        (words) => 'word '.repeat(words),
+        (text) => wrapText(text, 500, 20, 'normal', measure),
+        { start: 500, max: 20_000 },
+      );
+      expect(growth.ok, growth.detail).toBe(true);
+      const lines = wrapText('word '.repeat(20_000), 500, 20, 'normal', measure);
+      expect(lines.length).toBeGreaterThan(1000);
+    },
+    GROWTH_TIMEOUT,
+  );
 });
 
 describe('layoutDesign', () => {
@@ -301,19 +309,32 @@ describe('layoutDesign', () => {
     }
   });
 
-  it('lays out the longest text the fields allow, unbroken emoji and RTL, quickly', () => {
-    const started = performance.now();
-    const layout = layoutDesign(
-      SIZES['linkedin-banner'],
-      design({ headline: '👩🏽‍💻'.repeat(200), subtitle: 'مرحبا '.repeat(50), textSize: 200 }),
-      measure,
-    );
-    expect(layout.headline.lines.length).toBeGreaterThan(1);
-    for (const line of layout.headline.lines) {
-      expect(line.text.replaceAll('👩🏽‍💻', '').replace(/…$/, '')).toBe('');
-    }
-    expect(performance.now() - started).toBeLessThan(1000);
-  });
+  it(
+    'lays out the longest text the fields allow, unbroken emoji and RTL, quickly',
+    () => {
+      const growth = measureGrowth(
+        (n) =>
+          design({
+            headline: '👩🏽‍💻'.repeat(n),
+            subtitle: 'مرحبا '.repeat(Math.max(1, Math.floor(n / 4))),
+            textSize: 200,
+          }),
+        (d) => layoutDesign(SIZES['linkedin-banner'], d, measure),
+        { start: 550, max: 8_800 },
+      );
+      expect(growth.ok, growth.detail).toBe(true);
+      const layout = layoutDesign(
+        SIZES['linkedin-banner'],
+        design({ headline: '👩🏽‍💻'.repeat(200), subtitle: 'مرحبا '.repeat(50), textSize: 200 }),
+        measure,
+      );
+      expect(layout.headline.lines.length).toBeGreaterThan(1);
+      for (const line of layout.headline.lines) {
+        expect(line.text.replaceAll('👩🏽‍💻', '').replace(/…$/, '')).toBe('');
+      }
+    },
+    GROWTH_TIMEOUT,
+  );
 
   it('works on the smallest custom size', () => {
     const tiny = resolveSize('custom', 100, 100);

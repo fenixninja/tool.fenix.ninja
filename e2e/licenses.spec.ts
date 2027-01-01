@@ -23,9 +23,9 @@ function filesUnder(dir: string, prefix = ''): string[] {
 }
 
 test.describe('licenses page', () => {
-  test('is linked from the footer of every page', async ({ page }) => {
+  test('is linked from the about page', async ({ page }) => {
     await page.goto('/about/');
-    await page.getByRole('contentinfo').getByRole('link', { name: 'Licenses' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'open-source licenses' }).click();
     await expect(page).toHaveURL(/\/licenses\/$/);
     await expect(page.locator('h1')).toHaveText('Open-source licenses');
   });
@@ -236,13 +236,13 @@ test.describe('licenses page', () => {
     expect(html).not.toMatch(/Permission is hereby granted|TERMS AND CONDITIONS/);
     expect(html.length).toBeLessThan(700_000);
 
-    // The only trace on other pages is a link: the footer's, on the about page also the one in
-    // its paragraph on who maintains the site, and on the home page the one in its open-source
-    // section.
+    // The only trace on other pages is a link where the prose mentions it: on the about, terms,
+    // contact, and methodology pages, and on the home page only when an open-source repo is set.
     const licenseLinks = {
-      'index.html': siteConfig.repoUrl ? 2 : 1,
-      'about/index.html': 2,
-      'code/json-formatter/index.html': 1,
+      'index.html': siteConfig.repoUrl ? 1 : 0,
+      'about/index.html': 1,
+      'terms/index.html': 1,
+      'code/json-formatter/index.html': 0,
     };
     for (const [other, links] of Object.entries(licenseLinks)) {
       const source = readFileSync(path.join(OUT, other), 'utf8');
@@ -251,11 +251,11 @@ test.describe('licenses page', () => {
       expect(source.match(/href="\/licenses\/"/g) ?? [], other).toHaveLength(links);
     }
     // Nor does any other page fetch the licenses page's data in the background,
-    // as a prefetching link in the footer would once it scrolled into view.
-    for (const other of ['/', '/about/', '/code/json-formatter/']) {
+    // even when scrolled down to the links inside the page.
+    for (const other of ['/', '/about/', '/terms/', '/code/json-formatter/']) {
       requests.length = 0;
       await page.goto(other);
-      await page.getByRole('contentinfo').scrollIntoViewIfNeeded();
+      await page.locator('main').evaluate((el) => window.scrollTo(0, el.scrollHeight));
       await page.waitForLoadState('networkidle');
       expect(
         requests.filter((url) => url.startsWith('/licenses/')),

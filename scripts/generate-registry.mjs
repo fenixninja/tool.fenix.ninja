@@ -226,6 +226,30 @@ ${rows}};
 `;
 }
 
+/** The option fields of every primary tool that exposes options.ts. */
+export function renderAllFields(tools, toolsDir = TOOLS_DIR) {
+  const primaries = tools.filter(
+    (tool) =>
+      tool.preset === null &&
+      existsSync(path.join(toolsDir, tool.category, tool.slug, OPTIONS_FILE)),
+  );
+  const imports = primaries
+    .map(
+      (tool, index) =>
+        `import { fields as f${index} } from '@/tools/${tool.category}/${tool.slug}/options';\n`,
+    )
+    .join('');
+  const rows = primaries
+    .map((tool, index) => `  '${tool.category}/${tool.slug}': f${index},\n`)
+    .join('');
+  return `${HEADER}import type { Fields } from '@/lib/fields';
+${imports}
+/** Keyed by primary tool id. Never import this from client code. */
+export const allToolFields: Readonly<Record<string, Fields>> = {
+${rows}};
+`;
+}
+
 export function renderHost(category, tools) {
   const rows = tools
     .filter((tool) => tool.category === category)
@@ -261,6 +285,9 @@ export function generate() {
   let changed = 0;
   if (writeIfChanged(path.join(OUT_DIR, 'registry.ts'), renderRegistry(tools))) changed += 1;
   if (writeIfChanged(path.join(OUT_DIR, 'preset-fields.ts'), renderPresetFields(tools))) {
+    changed += 1;
+  }
+  if (writeIfChanged(path.join(OUT_DIR, 'all-fields.ts'), renderAllFields(tools, TOOLS_DIR))) {
     changed += 1;
   }
   for (const category of categoryIds) {

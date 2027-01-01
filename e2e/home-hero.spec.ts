@@ -713,7 +713,7 @@ test.describe('no dead end', () => {
   }) => {
     await open(page, isMobile);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await dropOn(page, 'footer', [textFile('nothing.txt', '')]);
+    await dropOn(page, '#faq-heading', [textFile('nothing.txt', '')]);
     const answer = launcherRegion(page);
     await expect(answer).toContainText('There is nothing in this file to work on.');
     await expect(answer.getByRole('heading', { level: 2 })).toBeInViewport();
@@ -729,7 +729,7 @@ test.describe('no dead end', () => {
     await expect(answer.locator('[data-suggestion]')).toHaveCount(3);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(answer.getByRole('heading', { level: 2 })).not.toBeInViewport();
-    await dropOn(page, 'footer', [png()]);
+    await dropOn(page, '#faq-heading', [png()]);
     await expect(answer.locator('[data-file]')).toHaveCount(2);
     await expect(answer.getByRole('heading', { level: 2 })).toBeInViewport();
   });

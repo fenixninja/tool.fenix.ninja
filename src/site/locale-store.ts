@@ -3,7 +3,6 @@
 import { useSyncExternalStore } from 'react';
 import type * as RegisterEs from '@/i18n/register-es';
 import { storageKey } from '@/lib/storage';
-import { setLocale } from '@/lib/strings';
 
 export type AppLocale = 'en' | 'es';
 
@@ -22,12 +21,14 @@ export function getEsModule(): EsModule | null {
 function ensureSpanishLoaded(): void {
   if (esModule) {
     esModule.registerSpanishStrings();
+    esModule.setStringsLocale(current);
     return;
   }
   if (!esPromise) {
     esPromise = import('@/i18n/register-es').then((mod) => {
       esModule = mod;
       mod.registerSpanishStrings();
+      mod.setStringsLocale(current);
       emit();
     });
   }
@@ -58,9 +59,9 @@ function emit(): void {
 
 export function syncInitialLocale(): void {
   const resolved = readInitialLocale();
-  if (resolved === 'es') ensureSpanishLoaded();
   current = resolved;
-  setLocale(resolved);
+  if (resolved === 'es') ensureSpanishLoaded();
+  else esModule?.setStringsLocale('en');
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.locale = resolved;
     document.documentElement.lang = resolved;
@@ -69,9 +70,9 @@ export function syncInitialLocale(): void {
 }
 
 export function setAppLocale(next: AppLocale): void {
-  if (next === 'es') ensureSpanishLoaded();
   current = next;
-  setLocale(next);
+  if (next === 'es') ensureSpanishLoaded();
+  else esModule?.setStringsLocale('en');
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.locale = next;
     document.documentElement.lang = next;

@@ -32,6 +32,7 @@ import {
   useFieldValues,
   useToolFileTarget,
   useToolRuntime,
+  useWebMcpTool,
   type SaveAlternative,
 } from '@/ui';
 
@@ -174,6 +175,20 @@ export function VisualShell<F extends Fields>({
   // Asked only where a format some browsers cannot write is on offer.
   const writable = useEncodeTypes(canvas?.formats?.includes('webp') ?? false);
   const runtime = useToolRuntime();
+
+  useWebMcpTool<F>(
+    canvas || exports || code
+      ? {
+          kind: 'visual',
+          fields,
+          initialValues,
+          canvas,
+          source,
+          code,
+          exports,
+        }
+      : null,
+  );
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
   const [sourceName, setSourceName] = useState('');

@@ -19,6 +19,7 @@ import {
   ToolLayout,
   useDebouncedValue,
   useFieldValues,
+  useWebMcpTool,
 } from '@/ui';
 import {
   analyzePromptText,
@@ -85,6 +86,26 @@ export default function AiTokenCounter() {
   const [pinnedTokenIndex, setPinnedTokenIndex] = useState<number | null>(null);
   const [hoveredTokenIndex, setHoveredTokenIndex] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useWebMcpTool({
+    kind: 'custom',
+    fields,
+    readOnlyHint: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        text: { type: 'string' },
+      },
+      required: ['text'],
+      additionalProperties: false,
+    },
+    execute: (input, context) => {
+      const prompt = typeof input.text === 'string' ? input.text : '';
+      const parsed = analyzePromptText(prompt, context.options.tokenizer);
+      const estimated = computePromptEstimates(parsed, context.options);
+      return { ...estimated, summaryReport: buildSummaryReport(estimated) };
+    },
+  });
 
   const debouncedText = useDebouncedValue(text, 75);
 

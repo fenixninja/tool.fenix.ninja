@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
+import { siteConfig } from '../src/site.config';
 import { allTools, openTool, watchPage } from './support';
 
 /** A Content-Security-Policy header as directive name -> its sources, spaces normalised. */
@@ -584,43 +585,35 @@ test.describe('theme', () => {
     await page.route('**/_next/static/**/*.js', (route) => route.abort());
   }
 
-  test('follows the system by default and never flashes the wrong theme', async ({
-    page,
-    colorScheme,
-  }) => {
+  test('uses the dark theme by default before first paint', async ({ page }) => {
     // Set by the inline boot script, before the page renders. With the app's
     // own scripts held back, nothing else can set it, and the attribute is
     // read once, not waited for: hydration would set it too, but too late.
     await withoutAppScripts(page);
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    expect(await page.locator('html').getAttribute('data-theme')).toBe(colorScheme ?? 'light');
+    expect(await page.locator('html').getAttribute('data-theme')).toBe('dark');
   });
 
-  test('the toggle switches theme and the choice persists', async ({ page, colorScheme }) => {
-    const other = colorScheme === 'dark' ? 'light' : 'dark';
-    await page.goto('/');
-    const canvasBefore = await page.evaluate(
-      () => getComputedStyle(document.documentElement).backgroundColor,
+  test('keeps the dark theme even when a light preference was saved', async ({ page }) => {
+    await page.addInitScript(
+      ([key, value]) => {
+        localStorage.setItem(key!, value!);
+      },
+      [`${siteConfig.storagePrefix}.settings`, JSON.stringify({ theme: 'light' })],
     );
-    await page.getByRole('button', { name: 'Switch between light and dark theme' }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', other);
-    const canvasAfter = await page.evaluate(
-      () => getComputedStyle(document.documentElement).backgroundColor,
-    );
-    expect(canvasAfter).not.toBe(canvasBefore);
-
-    // The saved choice applies before first paint, from the boot script alone.
     await withoutAppScripts(page);
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    expect(await page.locator('html').getAttribute('data-theme')).toBe(other);
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    expect(await page.locator('html').getAttribute('data-theme')).toBe('dark');
+    await expect(
+      page.getByRole('button', { name: 'Switch between light and dark theme' }),
+    ).toHaveCount(0);
   });
 
-  test('settings offers an explicit choice and can erase local data', async ({ page }) => {
+  test('settings manages reduced motion and can erase local data', async ({ page }) => {
     await page.goto('/settings/');
-    await page.getByText('Dark', { exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
+    await expect(page.getByRole('radiogroup', { name: 'Theme' })).toHaveCount(0);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await page.getByText('Light', { exact: true }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
     await page.getByRole('switch', { name: 'Reduce motion' }).check();
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduce');
