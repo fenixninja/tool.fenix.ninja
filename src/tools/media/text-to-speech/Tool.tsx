@@ -59,8 +59,8 @@ export default function TextToSpeech() {
   const [neuralVoice, setNeuralVoice] = useState<
     'alba' | 'azelma' | 'vera' | 'andrea' | 'enrique' | 'charles'
   >('andrea');
-  const [neuralTemp, setNeuralTemp] = useState(0.5);
-  const [neuralEos, setNeuralEos] = useState(-1.0);
+  const [neuralTemp, setNeuralTemp] = useState(0.4);
+  const [neuralEos, setNeuralEos] = useState(-0.8);
   const [neuralSteps, setNeuralSteps] = useState(2);
   const [neuralMaxSec, setNeuralMaxSec] = useState(20);
   const [cloneFile, setCloneFile] = useState<File | null>(null);
@@ -409,7 +409,7 @@ export default function TextToSpeech() {
                 step={0.1}
                 value={neuralTemp}
                 disabled={Boolean(neuralStage)}
-                onChange={(e) => setNeuralTemp(Number(e.target.value) || 0.5)}
+                onChange={(e) => setNeuralTemp(Number(e.target.value) || 0.4)}
                 className="h-9 w-24 rounded-lg border border-line-strong bg-canvas px-2 text-sm text-ink"
               />
               <span className="max-w-44 text-[11px] text-ink-faint">{s.neuralTempHint}</span>

@@ -602,8 +602,8 @@ export async function synthesizeSpanishSpeech(
 
   const audioChunks: Float32Array[] = [];
   const latentDim = engine.bundle.latent_dim;
-  const temp = options?.temperature ?? 0.5;
-  const eosThreshold = options?.eosThreshold ?? -1.0;
+  const temp = options?.temperature ?? 0.4;
+  const eosThreshold = options?.eosThreshold ?? -0.8;
   const lsdSteps = Math.max(1, Math.min(8, Math.round(options?.lsdSteps ?? 2)));
   const maxSeconds = Math.max(4, Math.min(30, options?.maxSeconds ?? 20));
   let currentLatent: Float32Array = new Float32Array(latentDim).fill(Number.NaN);
