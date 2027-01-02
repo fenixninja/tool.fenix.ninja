@@ -101,4 +101,25 @@ export const s = defineStrings('media/text-to-speech', {
   piperSynthesizing: 'Synthesizing with Piper…',
   piperDone: (seconds: number) => `Generated ${seconds.toFixed(1)}s of Piper WAV audio.`,
   piperDownload: 'Download Piper WAV',
+  piperProHeading: 'Piper Pro (All Voices & Tunable Parameters)',
+  piperProHint:
+    'Runs Piper ONNX directly with eSpeak-NG so you can browse all Piper voices and tune speed, expressiveness, rhythm, and internal speaker IDs.',
+  piperProVoiceLabel: 'Voice (all Piper languages)',
+  piperProVoiceOption: (lang: string, name: string, quality: string) =>
+    `${lang} · ${name} (${quality})`,
+  piperProSpeakerLabel: 'Internal speaker',
+  piperProSpeakerOption: (label: string) => label,
+  piperProSpeakerNum: (idx: number) => `Speaker ${idx + 1}`,
+  piperProLengthLabel: 'Speed (length_scale)',
+  piperProLengthHint: '< 1.0 faster · 1.0 default · > 1.0 slower',
+  piperProNoiseLabel: 'Expressiveness (noise_scale)',
+  piperProNoiseHint: '0.3 calmer · 0.667 default · 1.0 more expressive',
+  piperProNoiseWLabel: 'Rhythm (noise_w)',
+  piperProNoiseWHint: '0.4 steady · 0.8 default · 1.1 varied',
+  piperProGenerate: 'Generate Piper Pro WAV',
+  piperProDownloading: (pct: number | null) =>
+    pct !== null ? `Downloading Piper Pro voice (${pct}%)…` : 'Downloading Piper Pro voice…',
+  piperProSynthesizing: 'Synthesizing with Piper Pro…',
+  piperProDone: (seconds: number) => `Generated ${seconds.toFixed(1)}s of Piper Pro WAV audio.`,
+  piperProDownload: 'Download Piper Pro WAV',
 });

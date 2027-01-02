@@ -22,6 +22,7 @@ import {
 } from '@/ui';
 import { orderVoices, pickVoice, splitSentences, type Segment, type VoiceInfo } from './logic';
 import { DEFAULT_PIPER_VOICE } from '@/lib/vendor/piper-tts';
+import type { PiperProVoiceMeta } from '@/lib/vendor/piper-pro';
 import { fields, type Options } from './options';
 import { s } from './strings';
 
@@ -77,6 +78,52 @@ export default function TextToSpeech() {
   const [piperError, setPiperError] = useState('');
   const [piperResult, setPiperResult] = useState<{ blob: Blob; seconds: number } | null>(null);
   const piperAudioUrl = useObjectUrl(piperResult?.blob ?? null);
+
+  const [piperProVoices, setPiperProVoices] = useState<PiperProVoiceMeta[]>([]);
+  const [piperProVoice, setPiperProVoice] = useState('es_ES-sharvard-medium');
+  const [piperProSpeaker, setPiperProSpeaker] = useState(0);
+  const [piperProLength, setPiperProLength] = useState(1.0);
+  const [piperProNoise, setPiperProNoise] = useState(0.667);
+  const [piperProNoiseW, setPiperProNoiseW] = useState(0.8);
+  const [piperProStage, setPiperProStage] = useState('');
+  const [piperProFraction, setPiperProFraction] = useState<number | null>(null);
+  const [piperProError, setPiperProError] = useState('');
+  const [piperProResult, setPiperProResult] = useState<{ blob: Blob; seconds: number } | null>(
+    null,
+  );
+  const piperProAudioUrl = useObjectUrl(piperProResult?.blob ?? null);
+
+  useEffect(() => {
+    let active = true;
+    void import('@/lib/vendor/piper-pro')
+      .then((m) => m.listAllPiperVoices())
+      .then((list) => {
+        if (!active || list.length === 0) return;
+        setPiperProVoices(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const selectedPiperProMeta = useMemo(
+    () => piperProVoices.find((v) => v.key === piperProVoice) ?? null,
+    [piperProVoices, piperProVoice],
+  );
+  const piperProSpeakerEntries = useMemo(() => {
+    if (!selectedPiperProMeta || selectedPiperProMeta.numSpeakers <= 1) return [];
+    const entries = Object.entries(selectedPiperProMeta.speakerIdMap);
+    if (entries.length > 0) {
+      return entries
+        .sort((a, b) => a[1] - b[1])
+        .map(([name, id]) => ({ id, label: s.piperProSpeakerOption(name) }));
+    }
+    return Array.from({ length: selectedPiperProMeta.numSpeakers }, (_, id) => ({
+      id,
+      label: s.piperProSpeakerNum(id),
+    }));
+  }, [selectedPiperProMeta]);
 
   const segments = useMemo(() => splitSentences(text), [text]);
   const offered = useMemo(
@@ -303,6 +350,42 @@ export default function TextToSpeech() {
     } finally {
       setPiperStage('');
       setPiperFraction(null);
+    }
+  }
+
+  async function handlePiperProGenerate() {
+    if (!text.trim()) return;
+    setPiperProError('');
+    setPiperProResult(null);
+    setPiperProFraction(null);
+    setPiperProStage(s.piperProSynthesizing);
+    try {
+      const { synthesizePiperProSpeech } = await import('@/lib/vendor/piper-pro');
+      const onnxPath =
+        selectedPiperProMeta?.onnxPath ?? 'es/es_ES/sharvard/medium/es_ES-sharvard-medium.onnx';
+      const res = await synthesizePiperProSpeech(text, {
+        voiceId: piperProVoice,
+        onnxPath,
+        speakerId: piperProSpeaker,
+        lengthScale: piperProLength,
+        noiseScale: piperProNoise,
+        noiseW: piperProNoiseW,
+        onProgress: (p) => {
+          setPiperProFraction(p.fraction);
+          if (p.stage === 'downloading') {
+            const pct = p.fraction !== null ? Math.round(p.fraction * 100) : null;
+            setPiperProStage(s.piperProDownloading(pct));
+          } else {
+            setPiperProStage(s.piperProSynthesizing);
+          }
+        },
+      });
+      setPiperProResult({ blob: res.wavBlob, seconds: res.durationSeconds });
+    } catch (err) {
+      setPiperProError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setPiperProStage('');
+      setPiperProFraction(null);
     }
   }
 
@@ -605,6 +688,123 @@ export default function TextToSpeech() {
                   filename="piper-speech.wav"
                   content={piperResult.blob}
                   label={s.piperDownload}
+                  size="sm"
+                />
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </Pane>
+
+      <Pane title={s.piperProHeading}>
+        <div className="flex flex-col gap-3">
+          <p className="text-xs text-ink-soft">{s.piperProHint}</p>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-xs text-ink-soft">
+              {s.piperProVoiceLabel}
+              <select
+                value={piperProVoice}
+                disabled={Boolean(piperProStage)}
+                onChange={(e) => {
+                  setPiperProVoice(e.target.value);
+                  setPiperProSpeaker(0);
+                }}
+                className="h-9 max-w-xs rounded-lg border border-line-strong bg-canvas px-3 text-sm text-ink"
+              >
+                {piperProVoices.length > 0 ? (
+                  piperProVoices.map((v) => (
+                    <option key={v.key} value={v.key}>
+                      {s.piperProVoiceOption(v.languageCode, v.name, v.quality)}
+                    </option>
+                  ))
+                ) : (
+                  <option value="es_ES-sharvard-medium">{s.piperVoiceEsSharvard}</option>
+                )}
+              </select>
+            </label>
+            {piperProSpeakerEntries.length > 0 ? (
+              <label className="flex flex-col gap-1 text-xs text-ink-soft">
+                {s.piperProSpeakerLabel}
+                <select
+                  value={piperProSpeaker}
+                  disabled={Boolean(piperProStage)}
+                  onChange={(e) => setPiperProSpeaker(Number(e.target.value) || 0)}
+                  className="h-9 rounded-lg border border-line-strong bg-canvas px-3 text-sm text-ink"
+                >
+                  {piperProSpeakerEntries.map((sp) => (
+                    <option key={sp.id} value={sp.id}>
+                      {sp.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <label className="flex flex-col gap-1 text-xs text-ink-soft">
+              {s.piperProLengthLabel}
+              <input
+                type="number"
+                min={0.5}
+                max={2.0}
+                step={0.05}
+                value={piperProLength}
+                disabled={Boolean(piperProStage)}
+                onChange={(e) => setPiperProLength(Number(e.target.value) || 1.0)}
+                className="h-9 w-24 rounded-lg border border-line-strong bg-canvas px-2 text-sm text-ink"
+              />
+              <span className="max-w-44 text-[11px] text-ink-faint">{s.piperProLengthHint}</span>
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-ink-soft">
+              {s.piperProNoiseLabel}
+              <input
+                type="number"
+                min={0.1}
+                max={1.2}
+                step={0.05}
+                value={piperProNoise}
+                disabled={Boolean(piperProStage)}
+                onChange={(e) => setPiperProNoise(Number(e.target.value) || 0.667)}
+                className="h-9 w-24 rounded-lg border border-line-strong bg-canvas px-2 text-sm text-ink"
+              />
+              <span className="max-w-44 text-[11px] text-ink-faint">{s.piperProNoiseHint}</span>
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-ink-soft">
+              {s.piperProNoiseWLabel}
+              <input
+                type="number"
+                min={0.1}
+                max={1.2}
+                step={0.05}
+                value={piperProNoiseW}
+                disabled={Boolean(piperProStage)}
+                onChange={(e) => setPiperProNoiseW(Number(e.target.value) || 0.8)}
+                className="h-9 w-24 rounded-lg border border-line-strong bg-canvas px-2 text-sm text-ink"
+              />
+              <span className="max-w-44 text-[11px] text-ink-faint">{s.piperProNoiseWHint}</span>
+            </label>
+            <Button
+              variant="primary"
+              disabled={!text.trim() || Boolean(piperProStage)}
+              onClick={() => void handlePiperProGenerate()}
+            >
+              {piperProStage || s.piperProGenerate}
+            </Button>
+          </div>
+          {piperProStage ? (
+            <div className="flex items-center gap-3">
+              <ProgressBar value={piperProFraction} label={piperProStage} />
+              <span className="shrink-0 text-xs text-ink-soft">{piperProStage}</span>
+            </div>
+          ) : null}
+          {piperProError ? <p className="text-xs text-danger">{piperProError}</p> : null}
+          {piperProResult && piperProAudioUrl ? (
+            <div className="flex flex-col gap-2 rounded-lg border border-line bg-canvas p-3">
+              <p className="text-xs text-ink-soft">{s.piperProDone(piperProResult.seconds)}</p>
+              <audio controls src={piperProAudioUrl} className="h-9 w-full max-w-md" />
+              <div>
+                <DownloadButton
+                  filename="piper-pro-speech.wav"
+                  content={piperProResult.blob}
+                  label={s.piperProDownload}
                   size="sm"
                 />
               </div>
