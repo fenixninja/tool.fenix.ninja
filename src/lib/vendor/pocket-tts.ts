@@ -525,6 +525,13 @@ export function encodeMonoWav(samples: Float32Array, sampleRate: number): Blob {
   return new Blob([view.buffer], { type: 'audio/wav' });
 }
 
+export function normalizeSpanishText(raw: string): string {
+  const collapsed = raw.trim().replace(/\s+/g, ' ');
+  if (!collapsed) return '';
+  const capitalized = collapsed.charAt(0).toUpperCase() + collapsed.slice(1);
+  return /[.!?…]$/.test(capitalized) ? capitalized : `${capitalized}.`;
+}
+
 export async function synthesizeSpanishSpeech(
   text: string,
   options?: {
@@ -532,12 +539,13 @@ export async function synthesizeSpanishSpeech(
     referenceAudio24k?: Float32Array;
     temperature?: number;
     eosThreshold?: number;
+    lsdSteps?: number;
     maxSeconds?: number;
     signal?: AbortSignal;
     onProgress?: (progress: PocketTtsProgress) => void;
   },
 ): Promise<{ wavBlob: Blob; sampleRate: number; durationSeconds: number }> {
-  const clean = text.trim();
+  const clean = normalizeSpanishText(text);
   if (!clean) throw new Error('Enter text to synthesize.');
   options?.signal?.throwIfAborted();
 
@@ -596,8 +604,9 @@ export async function synthesizeSpanishSpeech(
   const latentDim = engine.bundle.latent_dim;
   const temp = options?.temperature ?? 0.7;
   const eosThreshold = options?.eosThreshold ?? -2.0;
+  const lsdSteps = Math.max(1, Math.min(8, Math.round(options?.lsdSteps ?? 1)));
   const maxSeconds = Math.max(4, Math.min(30, options?.maxSeconds ?? 20));
-  let currentLatent = new Float32Array(latentDim).fill(Number.NaN);
+  let currentLatent: Float32Array = new Float32Array(latentDim).fill(Number.NaN);
   const maxFrames = Math.min(
     Math.round(maxSeconds * engine.bundle.frame_rate),
     Math.max(40, ids.length * 8),
@@ -629,28 +638,31 @@ export async function synthesizeSpanishSpeech(
     }
     if (eosFrame !== null && frame >= eosFrame + 3) break;
 
-    const noise = sampleGaussian(latentDim, Math.sqrt(temp));
-    const flowFeeds: Record<string, ort.Tensor> = {
-      [engine.flowHead.inputNames[0] ?? 'c']: conditioning,
-      [engine.flowHead.inputNames[1] ?? 's']: new ort.Tensor(
-        'float32',
-        new Float32Array([0]),
-        [1, 1],
-      ),
-      [engine.flowHead.inputNames[2] ?? 't']: new ort.Tensor(
-        'float32',
-        new Float32Array([1]),
-        [1, 1],
-      ),
-      [engine.flowHead.inputNames[3] ?? 'x']: new ort.Tensor('float32', noise, [1, latentDim]),
-    };
-    const flowRes = await engine.flowHead.run(flowFeeds);
-    const flowDir = flowRes[engine.flowHead.outputNames[0]!]!.data as Float32Array;
-    const nextLatent = new Float32Array(latentDim);
-    for (let i = 0; i < latentDim; i += 1) {
-      nextLatent[i] = (noise[i] ?? 0) + (flowDir[i] ?? 0);
+    const current = sampleGaussian(latentDim, Math.sqrt(temp));
+    for (let step = 0; step < lsdSteps; step += 1) {
+      const sVal = step / lsdSteps;
+      const tVal = (step + 1) / lsdSteps;
+      const flowFeeds: Record<string, ort.Tensor> = {
+        [engine.flowHead.inputNames[0] ?? 'c']: conditioning,
+        [engine.flowHead.inputNames[1] ?? 's']: new ort.Tensor(
+          'float32',
+          new Float32Array([sVal]),
+          [1, 1],
+        ),
+        [engine.flowHead.inputNames[2] ?? 't']: new ort.Tensor(
+          'float32',
+          new Float32Array([tVal]),
+          [1, 1],
+        ),
+        [engine.flowHead.inputNames[3] ?? 'x']: new ort.Tensor('float32', current, [1, latentDim]),
+      };
+      const flowRes = await engine.flowHead.run(flowFeeds);
+      const flowDir = flowRes[engine.flowHead.outputNames[0]!]!.data as Float32Array;
+      for (let i = 0; i < latentDim; i += 1) {
+        current[i] = (current[i] ?? 0) + (flowDir[i] ?? 0) / lsdSteps;
+      }
     }
-    currentLatent = nextLatent;
+    currentLatent = current;
 
     const mimiFeeds: Record<string, ort.Tensor> = {
       [engine.mimiDec.inputNames[0] ?? 'latent']: new ort.Tensor('float32', currentLatent, [

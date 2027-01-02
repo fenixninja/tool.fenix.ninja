@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { encodeMonoWav, resampleToRateMono, tokenizeSentencePiece } from './pocket-tts';
+import {
+  encodeMonoWav,
+  normalizeSpanishText,
+  resampleToRateMono,
+  tokenizeSentencePiece,
+} from './pocket-tts';
 
 describe('pocket-tts helpers', () => {
   it('tokenizes text using unigram Viterbi over SentencePiece vocab', () => {
@@ -25,5 +30,10 @@ describe('pocket-tts helpers', () => {
     const wav = encodeMonoWav(mono24k, 24_000);
     expect(wav.type).toBe('audio/wav');
     expect(wav.size).toBe(44 + 240 * 2);
+  });
+
+  it('normalizes Spanish text with capitalization and terminal punctuation', () => {
+    expect(normalizeSpanishText('  hola   mundo  ')).toBe('Hola mundo.');
+    expect(normalizeSpanishText('¿cómo estás?')).toBe('¿cómo estás?');
   });
 });

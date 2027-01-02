@@ -61,6 +61,7 @@ export default function TextToSpeech() {
   >('alba');
   const [neuralTemp, setNeuralTemp] = useState(0.7);
   const [neuralEos, setNeuralEos] = useState(-2.0);
+  const [neuralSteps, setNeuralSteps] = useState(1);
   const [neuralMaxSec, setNeuralMaxSec] = useState(20);
   const [cloneFile, setCloneFile] = useState<File | null>(null);
   const [neuralStage, setNeuralStage] = useState('');
@@ -238,6 +239,7 @@ export default function TextToSpeech() {
         referenceAudio24k,
         temperature: neuralTemp,
         eosThreshold: neuralEos,
+        lsdSteps: neuralSteps,
         maxSeconds: neuralMaxSec,
         onProgress: (p) => {
           setNeuralFraction(p.fraction);
@@ -299,6 +301,7 @@ export default function TextToSpeech() {
           onChange={takeText}
           rows={8}
         />
+        <p className="mt-2 text-xs text-ink-soft">{s.textWritingTips}</p>
       </Pane>
       {refusal ? <ErrorNotice error={refusal} /> : null}
 
@@ -409,6 +412,7 @@ export default function TextToSpeech() {
                 onChange={(e) => setNeuralTemp(Number(e.target.value) || 0.7)}
                 className="h-9 w-24 rounded-lg border border-line-strong bg-canvas px-2 text-sm text-ink"
               />
+              <span className="max-w-44 text-[11px] text-ink-faint">{s.neuralTempHint}</span>
             </label>
             <label className="flex flex-col gap-1 text-xs text-ink-soft">
               {s.neuralEosLabel}
@@ -422,6 +426,21 @@ export default function TextToSpeech() {
                 onChange={(e) => setNeuralEos(Number(e.target.value))}
                 className="h-9 w-28 rounded-lg border border-line-strong bg-canvas px-2 text-sm text-ink"
               />
+              <span className="max-w-48 text-[11px] text-ink-faint">{s.neuralEosHint}</span>
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-ink-soft">
+              {s.neuralStepsLabel}
+              <select
+                value={neuralSteps}
+                disabled={Boolean(neuralStage)}
+                onChange={(e) => setNeuralSteps(Number(e.target.value) || 1)}
+                className="h-9 rounded-lg border border-line-strong bg-canvas px-3 text-sm text-ink"
+              >
+                <option value={1}>{s.neuralSteps1}</option>
+                <option value={2}>{s.neuralSteps2}</option>
+                <option value={4}>{s.neuralSteps4}</option>
+              </select>
+              <span className="max-w-44 text-[11px] text-ink-faint">{s.neuralStepsHint}</span>
             </label>
             <label className="flex flex-col gap-1 text-xs text-ink-soft">
               {s.neuralMaxSecLabel}
@@ -435,6 +454,7 @@ export default function TextToSpeech() {
                 onChange={(e) => setNeuralMaxSec(Number(e.target.value) || 20)}
                 className="h-9 w-24 rounded-lg border border-line-strong bg-canvas px-2 text-sm text-ink"
               />
+              <span className="max-w-36 text-[11px] text-ink-faint">{s.neuralMaxSecHint}</span>
             </label>
             <label className="flex flex-col gap-1 text-xs text-ink-soft">
               {s.cloneVoiceLabel}
