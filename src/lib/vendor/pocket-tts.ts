@@ -2,7 +2,18 @@ import * as ort from 'onnxruntime-web';
 
 const POCKET_TTS_BASE_URL =
   'https://huggingface.co/prasadvittaldev/pocket-tts-spanish-onnx-int4/resolve/main';
+const KYUTAI_VOICES_BASE_URL = 'https://huggingface.co/kyutai/tts-voices/resolve/main';
 const CACHE_NAME = 'pocket-tts-es-v1';
+
+export type PresetVoiceId = 'alba' | 'azelma' | 'vera' | 'andrea' | 'enrique' | 'charles';
+
+const VOICE_WAV_URLS: Partial<Record<PresetVoiceId, string>> = {
+  azelma: `${POCKET_TTS_BASE_URL}/sample_azelma.wav`,
+  vera: `${POCKET_TTS_BASE_URL}/sample_vera.wav`,
+  charles: `${POCKET_TTS_BASE_URL}/sample_charles.wav`,
+  andrea: `${KYUTAI_VOICES_BASE_URL}/voice-donations/Andrea_(Spanish)_enhanced.wav`,
+  enrique: `${KYUTAI_VOICES_BASE_URL}/voice-donations/Enrique_(Spanish)_enhanced.wav`,
+};
 
 export type PocketTtsStage = 'loading' | 'encoding-voice' | 'synthesizing';
 
@@ -59,8 +70,7 @@ let enginePromise: Promise<LoadedEngine> | null = null;
 let mimiEncPromise: Promise<ort.InferenceSession> | null = null;
 const voiceStateCache = new Map<string, Map<string, ort.Tensor>>();
 
-async function fetchCachedBytes(path: string, signal?: AbortSignal): Promise<ArrayBuffer> {
-  const url = `${POCKET_TTS_BASE_URL}/${path}`;
+async function fetchCachedUrl(url: string, signal?: AbortSignal): Promise<ArrayBuffer> {
   const cache =
     typeof caches !== 'undefined' ? await caches.open(CACHE_NAME).catch(() => null) : null;
   if (cache) {
@@ -68,12 +78,16 @@ async function fetchCachedBytes(path: string, signal?: AbortSignal): Promise<Arr
     if (hit) return hit.arrayBuffer();
   }
   const res = await fetch(url, { signal });
-  if (!res.ok) throw new Error(`Failed to fetch model asset (${res.status}): ${path}`);
+  if (!res.ok) throw new Error(`Failed to fetch model asset (${res.status}): ${url}`);
   const buf = await res.arrayBuffer();
   if (cache) {
     await cache.put(url, new Response(buf.slice(0))).catch(() => {});
   }
   return buf;
+}
+
+async function fetchCachedBytes(path: string, signal?: AbortSignal): Promise<ArrayBuffer> {
+  return fetchCachedUrl(`${POCKET_TTS_BASE_URL}/${path}`, signal);
 }
 
 function parseNpyFloat32(buf: ArrayBuffer): Float32Array {
@@ -298,11 +312,25 @@ async function getMimiEncoder(signal?: AbortSignal): Promise<ort.InferenceSessio
 
 async function loadPresetVoiceState(
   engine: LoadedEngine,
-  voiceName: string,
+  voiceName: PresetVoiceId,
   signal?: AbortSignal,
+  onProgress?: (stage: PocketTtsStage) => void,
 ): Promise<Map<string, ort.Tensor>> {
   const cached = voiceStateCache.get(voiceName);
   if (cached) return cloneStateMap(cached);
+
+  const wavUrl = VOICE_WAV_URLS[voiceName];
+  if (wavUrl) {
+    onProgress?.('encoding-voice');
+    const wavBuf = await fetchCachedUrl(wavUrl, signal);
+    const { decodeAudio } = await import('@/engines/audio-buffer');
+    const file = new File([wavBuf], `${voiceName}.wav`, { type: 'audio/wav' });
+    const decoded = await decodeAudio(file, { signal });
+    const audio24k = resampleToRateMono(decoded.channels, decoded.sampleRate, 24_000);
+    const cloned = await cloneVoiceStateFromAudio(engine, audio24k, signal);
+    voiceStateCache.set(voiceName, cloneStateMap(cloned));
+    return cloned;
+  }
 
   const buf = await fetchCachedBytes(`voices/${voiceName}.safetensors`, signal);
   const tensors = parseSafeTensors(buf);
@@ -471,9 +499,11 @@ export function encodeMonoWav(samples: Float32Array, sampleRate: number): Blob {
 export async function synthesizeSpanishSpeech(
   text: string,
   options?: {
-    voice?: string;
+    voice?: PresetVoiceId;
     referenceAudio24k?: Float32Array;
     temperature?: number;
+    eosThreshold?: number;
+    maxSeconds?: number;
     signal?: AbortSignal;
     onProgress?: (stage: PocketTtsStage) => void;
   },
@@ -492,7 +522,12 @@ export async function synthesizeSpanishSpeech(
       options.signal,
     );
   } else {
-    baseVoiceState = await loadPresetVoiceState(engine, options?.voice || 'alba', options?.signal);
+    baseVoiceState = await loadPresetVoiceState(
+      engine,
+      options?.voice ?? 'alba',
+      options?.signal,
+      options?.onProgress,
+    );
   }
 
   options?.onProgress?.('synthesizing');
@@ -529,8 +564,13 @@ export async function synthesizeSpanishSpeech(
   const audioChunks: Float32Array[] = [];
   const latentDim = engine.bundle.latent_dim;
   const temp = options?.temperature ?? 0.7;
+  const eosThreshold = options?.eosThreshold ?? -2.0;
+  const maxSeconds = Math.max(4, Math.min(30, options?.maxSeconds ?? 20));
   let currentLatent = new Float32Array(latentDim).fill(Number.NaN);
-  const maxFrames = Math.min(350, Math.max(40, ids.length * 8));
+  const maxFrames = Math.min(
+    Math.round(maxSeconds * engine.bundle.frame_rate),
+    Math.max(40, ids.length * 8),
+  );
   let eosFrame: number | null = null;
 
   for (let frame = 0; frame < maxFrames; frame += 1) {
@@ -553,7 +593,7 @@ export async function synthesizeSpanishSpeech(
     const conditioning = stepRes[engine.flowMain.outputNames[0]!]!;
     const eosTensor = stepRes[engine.flowMain.outputNames[1]!];
     const eosVal = eosTensor ? Number((eosTensor.data as Float32Array)[0] ?? -10) : -10;
-    if (frame > 4 && eosVal > -2.0 && eosFrame === null) {
+    if (frame > 4 && eosVal > eosThreshold && eosFrame === null) {
       eosFrame = frame;
     }
     if (eosFrame !== null && frame >= eosFrame + 3) break;

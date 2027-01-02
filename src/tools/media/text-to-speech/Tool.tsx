@@ -55,6 +55,12 @@ export default function TextToSpeech() {
   const [phase, setPhase] = useState<Phase>('idle');
   const [current, setCurrent] = useState<number | null>(null);
   const [ending, setEnding] = useState<string | null>(null);
+  const [neuralVoice, setNeuralVoice] = useState<
+    'alba' | 'azelma' | 'vera' | 'andrea' | 'enrique' | 'charles'
+  >('alba');
+  const [neuralTemp, setNeuralTemp] = useState(0.7);
+  const [neuralEos, setNeuralEos] = useState(-2.0);
+  const [neuralMaxSec, setNeuralMaxSec] = useState(20);
   const [cloneFile, setCloneFile] = useState<File | null>(null);
   const [neuralStage, setNeuralStage] = useState('');
   const [neuralError, setNeuralError] = useState('');
@@ -225,8 +231,11 @@ export default function TextToSpeech() {
         referenceAudio24k = resampleToRateMono(decoded.channels, decoded.sampleRate, 24_000);
       }
       const res = await synthesizeSpanishSpeech(text, {
-        voice: 'alba',
+        voice: neuralVoice,
         referenceAudio24k,
+        temperature: neuralTemp,
+        eosThreshold: neuralEos,
+        maxSeconds: neuralMaxSec,
         onProgress: (stage) => {
           setNeuralStage(
             stage === 'loading'
@@ -358,12 +367,61 @@ export default function TextToSpeech() {
             <label className="flex flex-col gap-1 text-xs text-ink-soft">
               {s.neuralVoiceLabel}
               <select
+                value={neuralVoice}
                 disabled={Boolean(neuralStage) || Boolean(cloneFile)}
-                defaultValue="alba"
+                onChange={(e) =>
+                  setNeuralVoice(
+                    e.target.value as 'alba' | 'azelma' | 'vera' | 'andrea' | 'enrique' | 'charles',
+                  )
+                }
                 className="h-9 rounded-lg border border-line-strong bg-canvas px-3 text-sm text-ink"
               >
                 <option value="alba">{s.neuralVoiceAlba}</option>
+                <option value="azelma">{s.neuralVoiceAzelma}</option>
+                <option value="vera">{s.neuralVoiceVera}</option>
+                <option value="andrea">{s.neuralVoiceAndrea}</option>
+                <option value="enrique">{s.neuralVoiceEnrique}</option>
+                <option value="charles">{s.neuralVoiceCharles}</option>
               </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-ink-soft">
+              {s.neuralTempLabel}
+              <input
+                type="number"
+                min={0.1}
+                max={1.2}
+                step={0.1}
+                value={neuralTemp}
+                disabled={Boolean(neuralStage)}
+                onChange={(e) => setNeuralTemp(Number(e.target.value) || 0.7)}
+                className="h-9 w-24 rounded-lg border border-line-strong bg-canvas px-2 text-sm text-ink"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-ink-soft">
+              {s.neuralEosLabel}
+              <input
+                type="number"
+                min={-4.0}
+                max={0.0}
+                step={0.2}
+                value={neuralEos}
+                disabled={Boolean(neuralStage)}
+                onChange={(e) => setNeuralEos(Number(e.target.value))}
+                className="h-9 w-28 rounded-lg border border-line-strong bg-canvas px-2 text-sm text-ink"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-ink-soft">
+              {s.neuralMaxSecLabel}
+              <input
+                type="number"
+                min={5}
+                max={30}
+                step={1}
+                value={neuralMaxSec}
+                disabled={Boolean(neuralStage)}
+                onChange={(e) => setNeuralMaxSec(Number(e.target.value) || 20)}
+                className="h-9 w-24 rounded-lg border border-line-strong bg-canvas px-2 text-sm text-ink"
+              />
             </label>
             <label className="flex flex-col gap-1 text-xs text-ink-soft">
               {s.cloneVoiceLabel}
