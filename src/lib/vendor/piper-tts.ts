@@ -50,7 +50,12 @@ export async function synthesizePiperSpeech(
   const clean = text.trim();
   if (!clean) throw new Error('Enter text to synthesize.');
 
-  const { predict, INFERENCE_PROGRESS_URL } = await import('@mintplex-labs/piper-tts-web');
+  const { predict, TtsSession, INFERENCE_PROGRESS_URL } =
+    await import('@mintplex-labs/piper-tts-web');
+  TtsSession.WASM_LOCATIONS = {
+    ...TtsSession.WASM_LOCATIONS,
+    onnxWasm: 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/',
+  };
   const voiceId = options?.voiceId ?? DEFAULT_PIPER_VOICE;
 
   options?.onProgress?.({ stage: 'synthesizing', fraction: null });
