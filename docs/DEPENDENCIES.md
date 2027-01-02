@@ -663,6 +663,21 @@ tool folder. That bypasses both the licence gate and the credits page.
 6. Prove it in a browser under the production headers (`pnpm build && pnpm serve`), then list it
    here with the import form you verified.
 
+### Emscripten and Node built-in browser aliases
+
+Browser-only WASM packages compiled with Emscripten (such as `@mintplex-labs/piper-tts-web`)
+sometimes keep guarded `require('fs')` calls inside `typeof process === 'object'` branches for
+Node compatibility. `tsc --noEmit` and `vitest` pass without noticing them, because Node has `fs`,
+but `next build` (Turbopack) fails the static export with `Module not found: Can't resolve 'fs'`.
+
+When adding a new WASM or Emscripten dependency:
+
+- Verify the production build (`pnpm build` or `pnpm exec next build`) before pushing, not just
+  `tsc` and `vitest`.
+- If Turbopack reports a missing Node built-in (`fs`, `path`, etc.) from a third-party browser
+  bundle, alias its `browser` target to `src/lib/vendor/empty.ts` under `turbopack.resolveAlias`
+  in `next.config.ts` (see the `fs` alias already configured there).
+
 Upgrading a package that is served from `public/vendor/` changes the bytes of an engine. The build
 then stops with "The engine files in node_modules do not match vendor-manifest.json" and lists the
 files. Check that the list is what the upgrade should have changed, bring the package's record in
