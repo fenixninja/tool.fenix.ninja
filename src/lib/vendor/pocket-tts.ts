@@ -17,6 +17,16 @@ const VOICE_WAV_URLS: Partial<Record<PresetVoiceId, string>> = {
 
 export type PocketTtsStage = 'loading' | 'encoding-voice' | 'synthesizing';
 
+export type PocketTtsProgress = {
+  stage: PocketTtsStage;
+  fraction: number | null;
+  loadedAssets?: number;
+  totalAssets?: number;
+  secondsGenerated?: number;
+};
+
+const yieldToUi = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
 type StateManifestEntry = {
   dtype: 'float32' | 'int64' | 'bool';
   fill: 'nan' | 'zeros' | 'ones' | 'empty';
@@ -265,23 +275,41 @@ function cloneStateMap(src: Map<string, ort.Tensor>): Map<string, ort.Tensor> {
 
 async function getEngine(
   signal?: AbortSignal,
-  onProgress?: (stage: PocketTtsStage) => void,
+  onProgress?: (progress: PocketTtsProgress) => void,
 ): Promise<LoadedEngine> {
   if (!enginePromise) {
     enginePromise = (async () => {
-      onProgress?.('loading');
+      const totalSteps = 7;
+      let done = 0;
+      const bump = () => {
+        done += 1;
+        onProgress?.({
+          stage: 'loading',
+          fraction: Math.min(1, done / totalSteps),
+          loadedAssets: done,
+          totalAssets: totalSteps,
+        });
+      };
+      onProgress?.({ stage: 'loading', fraction: 0, loadedAssets: 0, totalAssets: totalSteps });
       ort.env.wasm.numThreads = 1;
       ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
       const bundleBuf = await fetchCachedBytes('bundle.json', signal);
       const bundle = JSON.parse(new TextDecoder().decode(bundleBuf)) as BundleManifest;
+      bump();
+
+      const track = async (path: string) => {
+        const res = await fetchCachedBytes(path, signal);
+        bump();
+        return res;
+      };
 
       const [tokBuf, bosBuf, tcBuf, fmBuf, fhBuf, mdBuf] = await Promise.all([
-        fetchCachedBytes(bundle.tokenizer_file, signal),
-        fetchCachedBytes(bundle.bos_before_voice_file, signal),
-        fetchCachedBytes('text_conditioner.onnx', signal),
-        fetchCachedBytes('flow_lm_main_int4.onnx', signal),
-        fetchCachedBytes('flow_lm_flow_int8.onnx', signal),
-        fetchCachedBytes('mimi_decoder_int8.onnx', signal),
+        track(bundle.tokenizer_file),
+        track(bundle.bos_before_voice_file),
+        track('text_conditioner.onnx'),
+        track('flow_lm_main_int4.onnx'),
+        track('flow_lm_flow_int8.onnx'),
+        track('mimi_decoder_int8.onnx'),
       ]);
 
       const { vocab, unkId } = parseSentencePieceModel(tokBuf);
@@ -314,14 +342,15 @@ async function loadPresetVoiceState(
   engine: LoadedEngine,
   voiceName: PresetVoiceId,
   signal?: AbortSignal,
-  onProgress?: (stage: PocketTtsStage) => void,
+  onProgress?: (progress: PocketTtsProgress) => void,
 ): Promise<Map<string, ort.Tensor>> {
   const cached = voiceStateCache.get(voiceName);
   if (cached) return cloneStateMap(cached);
 
   const wavUrl = VOICE_WAV_URLS[voiceName];
   if (wavUrl) {
-    onProgress?.('encoding-voice');
+    onProgress?.({ stage: 'encoding-voice', fraction: null });
+    await yieldToUi();
     const wavBuf = await fetchCachedUrl(wavUrl, signal);
     const { decodeAudio } = await import('@/engines/audio-buffer');
     const file = new File([wavBuf], `${voiceName}.wav`, { type: 'audio/wav' });
@@ -505,7 +534,7 @@ export async function synthesizeSpanishSpeech(
     eosThreshold?: number;
     maxSeconds?: number;
     signal?: AbortSignal;
-    onProgress?: (stage: PocketTtsStage) => void;
+    onProgress?: (progress: PocketTtsProgress) => void;
   },
 ): Promise<{ wavBlob: Blob; sampleRate: number; durationSeconds: number }> {
   const clean = text.trim();
@@ -515,7 +544,8 @@ export async function synthesizeSpanishSpeech(
   const engine = await getEngine(options?.signal, options?.onProgress);
   let baseVoiceState: Map<string, ort.Tensor>;
   if (options?.referenceAudio24k && options.referenceAudio24k.length > 0) {
-    options.onProgress?.('encoding-voice');
+    options.onProgress?.({ stage: 'encoding-voice', fraction: null });
+    await yieldToUi();
     baseVoiceState = await cloneVoiceStateFromAudio(
       engine,
       options.referenceAudio24k,
@@ -530,7 +560,8 @@ export async function synthesizeSpanishSpeech(
     );
   }
 
-  options?.onProgress?.('synthesizing');
+  options?.onProgress?.({ stage: 'synthesizing', fraction: 0, secondsGenerated: 0 });
+  await yieldToUi();
   const flowState = cloneStateMap(baseVoiceState);
   const mimiState = createInitialState(engine.bundle.mimi_state_manifest);
 
@@ -636,6 +667,13 @@ export async function synthesizeSpanishSpeech(
     }
     const pcmOut = mimiRes[engine.mimiDec.outputNames[0]!]!;
     audioChunks.push(new Float32Array(pcmOut.data as Float32Array));
+    const sec = ((frame + 1) * engine.bundle.samples_per_frame) / engine.bundle.sample_rate;
+    options?.onProgress?.({
+      stage: 'synthesizing',
+      fraction: Math.min(0.99, (frame + 1) / maxFrames),
+      secondsGenerated: sec,
+    });
+    await yieldToUi();
   }
 
   const totalSamples = audioChunks.reduce((sum, c) => sum + c.length, 0);

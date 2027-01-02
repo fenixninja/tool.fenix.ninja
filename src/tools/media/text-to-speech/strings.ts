@@ -60,9 +60,12 @@ export const s = defineStrings('media/text-to-speech', {
   cloneVoiceLabel: 'Optional: clone a voice (5–10 s WAV/MP3 reference audio)',
   cloneVoiceClear: 'Clear reference audio',
   neuralGenerate: 'Generate Spanish WAV',
-  neuralLoading: 'Loading Spanish neural voice (~106 MB on first run)…',
-  neuralEncodingVoice: 'Extracting voice characteristics…',
-  neuralSynthesizing: 'Generating speech…',
+  neuralLoading: 'Loading speech engine…',
+  neuralLoadingStep: (done: number, total: number) =>
+    `Downloading & loading speech model (${done}/${total})…`,
+  neuralEncodingVoice: 'Preparing voice profile…',
+  neuralSynthesizing: 'Generating audio…',
+  neuralSynthesizingSec: (sec: number) => `Generating audio (${sec.toFixed(1)}s)…`,
   neuralDone: (seconds: number) => `Generated ${seconds.toFixed(1)}s of 24 kHz WAV audio.`,
   neuralDownload: 'Download WAV',
 });

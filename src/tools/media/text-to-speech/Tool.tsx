@@ -10,6 +10,7 @@ import {
   FieldsForm,
   Notice,
   Pane,
+  ProgressBar,
   Select,
   TextArea,
   ToolLayout,
@@ -63,6 +64,7 @@ export default function TextToSpeech() {
   const [neuralMaxSec, setNeuralMaxSec] = useState(20);
   const [cloneFile, setCloneFile] = useState<File | null>(null);
   const [neuralStage, setNeuralStage] = useState('');
+  const [neuralFraction, setNeuralFraction] = useState<number | null>(null);
   const [neuralError, setNeuralError] = useState('');
   const [neuralResult, setNeuralResult] = useState<{ blob: Blob; seconds: number } | null>(null);
   const neuralAudioUrl = useObjectUrl(neuralResult?.blob ?? null);
@@ -230,20 +232,30 @@ export default function TextToSpeech() {
         const decoded = await audioBufferMod.decodeAudio(cloneFile, { expectedSeconds: duration });
         referenceAudio24k = resampleToRateMono(decoded.channels, decoded.sampleRate, 24_000);
       }
+      setNeuralFraction(null);
       const res = await synthesizeSpanishSpeech(text, {
         voice: neuralVoice,
         referenceAudio24k,
         temperature: neuralTemp,
         eosThreshold: neuralEos,
         maxSeconds: neuralMaxSec,
-        onProgress: (stage) => {
-          setNeuralStage(
-            stage === 'loading'
-              ? s.neuralLoading
-              : stage === 'encoding-voice'
-                ? s.neuralEncodingVoice
+        onProgress: (p) => {
+          setNeuralFraction(p.fraction);
+          if (p.stage === 'loading') {
+            setNeuralStage(
+              p.loadedAssets !== undefined && p.totalAssets
+                ? s.neuralLoadingStep(p.loadedAssets, p.totalAssets)
+                : s.neuralLoading,
+            );
+          } else if (p.stage === 'encoding-voice') {
+            setNeuralStage(s.neuralEncodingVoice);
+          } else {
+            setNeuralStage(
+              p.secondsGenerated && p.secondsGenerated > 0
+                ? s.neuralSynthesizingSec(p.secondsGenerated)
                 : s.neuralSynthesizing,
-          );
+            );
+          }
         },
       });
       setNeuralResult({ blob: res.wavBlob, seconds: res.durationSeconds });
@@ -251,6 +263,7 @@ export default function TextToSpeech() {
       setNeuralError(err instanceof Error ? err.message : String(err));
     } finally {
       setNeuralStage('');
+      setNeuralFraction(null);
     }
   }
 
@@ -454,6 +467,12 @@ export default function TextToSpeech() {
               {neuralStage || s.neuralGenerate}
             </Button>
           </div>
+          {neuralStage ? (
+            <div className="flex items-center gap-3">
+              <ProgressBar value={neuralFraction} label={neuralStage} />
+              <span className="shrink-0 text-xs text-ink-soft">{neuralStage}</span>
+            </div>
+          ) : null}
           {neuralError ? <p className="text-xs text-danger">{neuralError}</p> : null}
           {neuralResult && neuralAudioUrl ? (
             <div className="flex flex-col gap-2 rounded-lg border border-line bg-canvas p-3">
