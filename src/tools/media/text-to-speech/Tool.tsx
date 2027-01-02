@@ -58,10 +58,10 @@ export default function TextToSpeech() {
   const [ending, setEnding] = useState<string | null>(null);
   const [neuralVoice, setNeuralVoice] = useState<
     'alba' | 'azelma' | 'vera' | 'andrea' | 'enrique' | 'charles'
-  >('alba');
-  const [neuralTemp, setNeuralTemp] = useState(0.7);
-  const [neuralEos, setNeuralEos] = useState(-2.0);
-  const [neuralSteps, setNeuralSteps] = useState(1);
+  >('andrea');
+  const [neuralTemp, setNeuralTemp] = useState(0.5);
+  const [neuralEos, setNeuralEos] = useState(-1.0);
+  const [neuralSteps, setNeuralSteps] = useState(2);
   const [neuralMaxSec, setNeuralMaxSec] = useState(20);
   const [cloneFile, setCloneFile] = useState<File | null>(null);
   const [neuralStage, setNeuralStage] = useState('');
@@ -409,7 +409,7 @@ export default function TextToSpeech() {
                 step={0.1}
                 value={neuralTemp}
                 disabled={Boolean(neuralStage)}
-                onChange={(e) => setNeuralTemp(Number(e.target.value) || 0.7)}
+                onChange={(e) => setNeuralTemp(Number(e.target.value) || 0.5)}
                 className="h-9 w-24 rounded-lg border border-line-strong bg-canvas px-2 text-sm text-ink"
               />
               <span className="max-w-44 text-[11px] text-ink-faint">{s.neuralTempHint}</span>
@@ -433,7 +433,7 @@ export default function TextToSpeech() {
               <select
                 value={neuralSteps}
                 disabled={Boolean(neuralStage)}
-                onChange={(e) => setNeuralSteps(Number(e.target.value) || 1)}
+                onChange={(e) => setNeuralSteps(Number(e.target.value) || 2)}
                 className="h-9 rounded-lg border border-line-strong bg-canvas px-3 text-sm text-ink"
               >
                 <option value={1}>{s.neuralSteps1}</option>
