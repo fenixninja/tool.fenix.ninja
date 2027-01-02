@@ -70,6 +70,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@kenjiuno/msgreader": "^1.29.0",
+    "@mintplex-labs/piper-tts-web": "^1.0.5",
     "@neslinesli93/qpdf-wasm": "0.3.1",
     "@noble/ciphers": "^2.4.0",
     "@noble/hashes": "^2.4.0",

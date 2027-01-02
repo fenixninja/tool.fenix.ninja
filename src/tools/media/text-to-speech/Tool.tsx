@@ -21,6 +21,7 @@ import {
   type FieldsFormProps,
 } from '@/ui';
 import { orderVoices, pickVoice, splitSentences, type Segment, type VoiceInfo } from './logic';
+import { DEFAULT_PIPER_VOICE } from '@/lib/vendor/piper-tts';
 import { fields, type Options } from './options';
 import { s } from './strings';
 
@@ -69,6 +70,13 @@ export default function TextToSpeech() {
   const [neuralError, setNeuralError] = useState('');
   const [neuralResult, setNeuralResult] = useState<{ blob: Blob; seconds: number } | null>(null);
   const neuralAudioUrl = useObjectUrl(neuralResult?.blob ?? null);
+
+  const [piperVoice, setPiperVoice] = useState<string>(DEFAULT_PIPER_VOICE);
+  const [piperStage, setPiperStage] = useState('');
+  const [piperFraction, setPiperFraction] = useState<number | null>(null);
+  const [piperError, setPiperError] = useState('');
+  const [piperResult, setPiperResult] = useState<{ blob: Blob; seconds: number } | null>(null);
+  const piperAudioUrl = useObjectUrl(piperResult?.blob ?? null);
 
   const segments = useMemo(() => splitSentences(text), [text]);
   const offered = useMemo(
@@ -266,6 +274,35 @@ export default function TextToSpeech() {
     } finally {
       setNeuralStage('');
       setNeuralFraction(null);
+    }
+  }
+
+  async function handlePiperGenerate() {
+    if (!text.trim()) return;
+    setPiperError('');
+    setPiperResult(null);
+    setPiperFraction(null);
+    setPiperStage(s.piperSynthesizing);
+    try {
+      const { synthesizePiperSpeech } = await import('@/lib/vendor/piper-tts');
+      const res = await synthesizePiperSpeech(text, {
+        voiceId: piperVoice,
+        onProgress: (p) => {
+          setPiperFraction(p.fraction);
+          if (p.stage === 'downloading') {
+            const pct = p.fraction !== null ? Math.round(p.fraction * 100) : null;
+            setPiperStage(s.piperDownloading(pct));
+          } else {
+            setPiperStage(s.piperSynthesizing);
+          }
+        },
+      });
+      setPiperResult({ blob: res.wavBlob, seconds: res.durationSeconds });
+    } catch (err) {
+      setPiperError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setPiperStage('');
+      setPiperFraction(null);
     }
   }
 
@@ -503,6 +540,71 @@ export default function TextToSpeech() {
                   filename="spanish-speech.wav"
                   content={neuralResult.blob}
                   label={s.neuralDownload}
+                  size="sm"
+                />
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </Pane>
+
+      <Pane title={s.piperHeading}>
+        <div className="flex flex-col gap-3">
+          <p className="text-xs text-ink-soft">{s.piperHint}</p>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-xs text-ink-soft">
+              {s.piperVoiceLabel}
+              <select
+                value={piperVoice}
+                disabled={Boolean(piperStage)}
+                onChange={(e) => setPiperVoice(e.target.value)}
+                className="h-9 rounded-lg border border-line-strong bg-canvas px-3 text-sm text-ink"
+              >
+                {[
+                  { id: 'es_ES-davefx-medium', label: s.piperVoiceEsDavefx },
+                  { id: 'es_ES-sharvard-medium', label: s.piperVoiceEsSharvard },
+                  { id: 'es_ES-carlfm-x_low', label: s.piperVoiceEsCarlfm },
+                  { id: 'es_MX-ald-medium', label: s.piperVoiceMxAld },
+                  { id: 'es_MX-claude-high', label: s.piperVoiceMxClaude },
+                  { id: 'ca_ES-upc_ona-medium', label: s.piperVoiceCaOna },
+                  { id: 'en_US-amy-medium', label: s.piperVoiceEnAmy },
+                  { id: 'en_US-lessac-medium', label: s.piperVoiceEnLessac },
+                  { id: 'en_GB-alba-medium', label: s.piperVoiceEnAlba },
+                  { id: 'fr_FR-siwis-medium', label: s.piperVoiceFrSiwis },
+                  { id: 'de_DE-thorsten-medium', label: s.piperVoiceDeThorsten },
+                  { id: 'it_IT-riccardo-x_low', label: s.piperVoiceItRiccardo },
+                  { id: 'pt_PT-tugão-medium', label: s.piperVoicePtTugao },
+                ].map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Button
+              variant="primary"
+              disabled={!text.trim() || Boolean(piperStage)}
+              onClick={() => void handlePiperGenerate()}
+            >
+              {piperStage || s.piperGenerate}
+            </Button>
+          </div>
+          {piperStage ? (
+            <div className="flex items-center gap-3">
+              <ProgressBar value={piperFraction} label={piperStage} />
+              <span className="shrink-0 text-xs text-ink-soft">{piperStage}</span>
+            </div>
+          ) : null}
+          {piperError ? <p className="text-xs text-danger">{piperError}</p> : null}
+          {piperResult && piperAudioUrl ? (
+            <div className="flex flex-col gap-2 rounded-lg border border-line bg-canvas p-3">
+              <p className="text-xs text-ink-soft">{s.piperDone(piperResult.seconds)}</p>
+              <audio controls src={piperAudioUrl} className="h-9 w-full max-w-md" />
+              <div>
+                <DownloadButton
+                  filename="piper-speech.wav"
+                  content={piperResult.blob}
+                  label={s.piperDownload}
                   size="sm"
                 />
               </div>
