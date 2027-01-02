@@ -79,6 +79,13 @@ const nextConfig: NextConfig = {
     // prompted mid-build.
     agentUpgrade: false,
   },
+  turbopack: {
+    resolveAlias: {
+      fs: {
+        browser: './src/lib/vendor/empty.ts',
+      },
+    },
+  },
   ...(isDev
     ? {
         allowedDevOrigins: ['192.168.1.251'],
