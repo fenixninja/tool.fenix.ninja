@@ -678,6 +678,21 @@ When adding a new WASM or Emscripten dependency:
   bundle, alias its `browser` target to `src/lib/vendor/empty.ts` under `turbopack.resolveAlias`
   in `next.config.ts` (see the `fs` alias already configured there).
 
+### Piper TTS (`@mintplex-labs/piper-tts-web`) and ONNX Runtime WASM
+
+`@mintplex-labs/piper-tts-web` declares `onnxruntime-web: ^1.18.0`, so pnpm resolves it to the
+repo's `onnxruntime-web@1.31.1`. However, the library's `predict()` helper instantiates
+`TtsSession` without `wasmPaths`, ignoring `TtsSession.WASM_LOCATIONS` and defaulting to
+`cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/` — which returns HTTP 404 when
+`onnxruntime-web@1.31.1` requests `ort-wasm-simd-threaded.mjs`.
+
+In addition, `TtsSession` caches a singleton `_instance` holding the first loaded `.onnx` session
+even if `voiceId` changes. `src/lib/vendor/piper-tts.ts` avoids both issues by:
+
+- Using `TtsSession.create(...)` directly with `wasmPaths.onnxWasm` pinned to
+  `https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/` (matching the installed package).
+- Clearing `TtsSession._instance = null` when `voiceId` changes before calling `TtsSession.create`.
+
 Upgrading a package that is served from `public/vendor/` changes the bytes of an engine. The build
 then stops with "The engine files in node_modules do not match vendor-manifest.json" and lists the
 files. Check that the list is what the upgrade should have changed, bring the package's record in
