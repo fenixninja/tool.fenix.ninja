@@ -553,7 +553,7 @@ export async function synthesizeSpanishSpeech(
     const conditioning = stepRes[engine.flowMain.outputNames[0]!]!;
     const eosTensor = stepRes[engine.flowMain.outputNames[1]!];
     const eosVal = eosTensor ? Number((eosTensor.data as Float32Array)[0] ?? -10) : -10;
-    if (frame > 4 && eosVal > -4.0 && eosFrame === null) {
+    if (frame > 4 && eosVal > -2.0 && eosFrame === null) {
       eosFrame = frame;
     }
     if (eosFrame !== null && frame >= eosFrame + 3) break;
