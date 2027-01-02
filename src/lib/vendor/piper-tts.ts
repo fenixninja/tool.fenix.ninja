@@ -50,24 +50,32 @@ export async function synthesizePiperSpeech(
   const clean = text.trim();
   if (!clean) throw new Error('Enter text to synthesize.');
 
-  const { predict, TtsSession, INFERENCE_PROGRESS_URL } =
-    await import('@mintplex-labs/piper-tts-web');
-  TtsSession.WASM_LOCATIONS = {
-    ...TtsSession.WASM_LOCATIONS,
-    onnxWasm: 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/',
-  };
+  const { TtsSession, INFERENCE_PROGRESS_URL } = await import('@mintplex-labs/piper-tts-web');
   const voiceId = options?.voiceId ?? DEFAULT_PIPER_VOICE;
 
   options?.onProgress?.({ stage: 'synthesizing', fraction: null });
 
-  const wavBlob = await predict({ text: clean, voiceId }, (p: Progress) => {
-    if (p.url === INFERENCE_PROGRESS_URL) {
-      options?.onProgress?.({ stage: 'synthesizing', fraction: null });
-      return;
-    }
-    const fraction = p.total > 0 ? Math.min(1, Math.max(0, p.loaded / p.total)) : null;
-    options?.onProgress?.({ stage: 'downloading', fraction });
+  if (TtsSession._instance && TtsSession._instance.voiceId !== voiceId) {
+    TtsSession._instance = null;
+  }
+
+  const session = await TtsSession.create({
+    voiceId,
+    wasmPaths: {
+      ...TtsSession.WASM_LOCATIONS,
+      onnxWasm: 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/',
+    },
+    progress: (p: Progress) => {
+      if (p.url === INFERENCE_PROGRESS_URL) {
+        options?.onProgress?.({ stage: 'synthesizing', fraction: null });
+        return;
+      }
+      const fraction = p.total > 0 ? Math.min(1, Math.max(0, p.loaded / p.total)) : null;
+      options?.onProgress?.({ stage: 'downloading', fraction });
+    },
   });
+
+  const wavBlob = await session.predict(clean);
 
   const durationSeconds = await getWavDurationSeconds(wavBlob);
   return { wavBlob, durationSeconds };
